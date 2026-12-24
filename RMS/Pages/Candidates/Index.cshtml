@@ -1,0 +1,77 @@
+@page
+@model CandidatesModel
+@{
+    ViewData["Title"] = "Candidates";
+    var q = Model.Query;
+}
+<page-header title="Candidates" subtitle="Everyone @(Model.Current.Company!.CompanyCode) knows, with or without an application.">
+    @if (Model.CanManage)
+    {
+        <a class="btn btn-light" asp-page="/Candidates/Import"><icon name="upload" />Import from Excel</a>
+        <a class="btn btn-primary" asp-page="/Candidates/Edit"><icon name="plus" />Add candidate</a>
+    }
+</page-header>
+@if (Model.OpenDuplicates > 0)
+{
+    <section class="panel next-step"><icon name="users" /><div><strong>@Model.OpenDuplicates possible duplicate@(Model.OpenDuplicates == 1 ? "" : "s") to check</strong>Records with the same email or mobile that somebody kept apart.</div><a class="btn btn-light btn-sm" asp-page="/Candidates/Duplicates">Review</a></section>
+}
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@q.Search" placeholder="Search by name, number, email or mobile" aria-label="Search candidates" /></div>
+        <div class="search-box"><icon name="file-text" /><input type="search" name="Keywords" value="@q.Keywords" placeholder="Words in the resume" aria-label="Words in the resume" /></div>
+        <select name="SourceId" class="form-select" aria-label="Source"><option value="">All sources</option>@foreach (var s in Model.Sources) { <option value="@s.Id" selected="@(s.Id == q.SourceId)">@s.Name</option> }</select>
+        <select name="Applications" class="form-select" aria-label="Applications"><option value="">Any application</option><option value="active" selected="@(q.Applications == "active")">In an active application</option><option value="none" selected="@(q.Applications == "none")">Not in any active application</option></select>
+        <button class="btn btn-light">Search</button>
+        <details class="more-filters" open="@(q.ExtraFilters > 0)">
+            <summary><icon name="funnel" />More filters@(q.ExtraFilters > 0 ? $" ({q.ExtraFilters})" : "")</summary>
+            <div class="filter-grid">
+                <label>Skill<input class="form-control" name="Skill" value="@q.Skill" maxlength="100" /></label>
+                <label>Current designation<input class="form-control" name="Designation" value="@q.Designation" maxlength="100" /></label>
+                <label>Education or qualification<input class="form-control" name="Qualification" value="@q.Qualification" maxlength="100" /></label>
+                <label>Location<input class="form-control" name="Location" value="@q.Location" maxlength="100" /></label>
+                <label>Experience, years<span class="range"><input class="form-control" name="MinExperience" value="@Money.Plain(q.MinExperience)" inputmode="decimal" placeholder="From" aria-label="Experience from" /><input class="form-control" name="MaxExperience" value="@Money.Plain(q.MaxExperience)" inputmode="decimal" placeholder="To" aria-label="Experience to" /></span></label>
+                <label>Notice period up to, days<input class="form-control" name="MaxNotice" value="@q.MaxNotice" inputmode="numeric" /></label>
+                <label>Available by<input class="form-control" type="date" name="AvailableBy" value="@(q.AvailableBy?.ToString("yyyy-MM-dd"))" /></label>
+                @if (Model.CanSeeCtc)
+                {
+                    <label>Expected CTC, ₹ a year<span class="range"><input class="form-control" name="MinCtc" value="@Money.Plain(q.MinCtc)" inputmode="decimal" placeholder="From" aria-label="Expected CTC from" /><input class="form-control" name="MaxCtc" value="@Money.Plain(q.MaxCtc)" inputmode="decimal" placeholder="To" aria-label="Expected CTC to" /></span></label>
+                }
+            </div>
+        </details>
+    </form>
+    @if (Model.Items.Total == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("users", Model.IsFiltered ? "Nobody matches" : "No candidates yet", Model.IsFiltered ? "Try fewer filters." : "Add a candidate, or import a list from Excel."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th sort="name" by="q">Candidate</th><th>Contact</th><th>Current role</th><th>Skills</th><th sort="experience" by="q" class="number">Experience</th><th sort="notice" by="q" class="number">Notice</th>
+                        @if (Model.CanSeeCtc) { <th class="number">Expected CTC</th> }
+                        <th>Source</th><th sort="added" by="q">Added</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="/Candidates/Details" asp-route-id="@c.CandidateId"><strong>@c.FullName</strong></a><span class="nowrap">@c.CandidateNo@(c.ActiveApplications > 0 ? $" · {c.ActiveApplications} active" : "")</span></div></td>
+                            <td><div class="cell-stack">@if (c.Email is not null) { <span class="ink">@c.Email</span> } @if (c.Mobile is not null) { <span>@c.Mobile</span> }</div></td>
+                            <td><div class="cell-stack cell-wide">@if (c.CurrentDesignation is not null) { <span class="ink">@c.CurrentDesignation</span> } @if (c.CurrentCompany is not null) { <span>@c.CurrentCompany</span> } @if (c.CurrentDesignation is null && c.CurrentCompany is null) { <span>Not filled in</span> }</div></td>
+                            <td>@(c.Skills is { Length: > 60 } ? c.Skills[..60] + "..." : c.Skills)</td>
+                            <td class="number">@(c.TotalExperience is null ? "" : $"{Money.Plain(c.TotalExperience)} yrs")</td>
+                            <td class="number">@(c.NoticeDays is null ? "" : $"{c.NoticeDays} days")</td>
+                            @if (Model.CanSeeCtc) { <td class="number nowrap">@(c.ExpectedCtc is null ? "" : Money.Format(c.ExpectedCtc))</td> }
+                            <td><div class="cell-stack"><span class="ink">@c.SourceName</span><span>@(!c.HasResume ? "No resume" : !c.HasConsent ? "No consent" : "")</span></div></td>
+                            <td class="nowrap">@IndianTimeZone.FromUtc(c.CreatedOn).ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

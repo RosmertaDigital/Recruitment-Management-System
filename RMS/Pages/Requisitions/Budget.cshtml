@@ -1,0 +1,37 @@
+@page
+@model BudgetModel
+@{
+    ViewData["Title"] = "Budget tracking";
+    var rows = Model.Rows;
+}
+<page-header title="Budget tracking" subtitle="@($"Yearly CTC approved for hiring in {Model.Current.Company!.CompanyName}, and what has become of it.")" />
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <label class="inline-field">Approved
+            <select name="Period" class="form-select">
+                @foreach (var p in Model.Periods) { <option value="@p.Key" selected="@(p.Key == Model.Period)">@p.Value</option> }
+            </select>
+        </label>
+        <button class="btn btn-light">Show</button>
+    </form>
+    @if (rows.Count == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("indian-rupee", "Nothing approved in this period", "Budgets appear here when a requisition is submitted or approved."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table budget-table">
+                <thead><tr><th>Department</th><th class="number">Vacancies</th><th class="number">Approved</th><th class="number">Joined</th><th class="number">Offer accepted</th><th class="number">Open</th><th class="number">Closed</th><th class="number">Awaiting approval</th></tr></thead>
+                <tbody>
+                    @foreach (var r in rows)
+                    {
+                        <tr><th scope="row">@r.DepartmentName</th><td class="number">@r.Vacancies</td><td class="number"><strong>@Money.Format(r.Approved)</strong></td><td class="number">@Money.Format(r.Filled)</td><td class="number">@Money.Format(r.Reserved)</td><td class="number">@Money.Format(r.OpenAmount)</td><td class="number">@Money.Format(r.Closed)</td><td class="number">@Money.Format(r.Awaiting)</td></tr>
+                    }
+                    <tr class="total-row"><th scope="row">Total</th><td class="number">@rows.Sum(r => r.Vacancies)</td><td class="number">@Money.Format(rows.Sum(r => r.Approved))</td><td class="number">@Money.Format(rows.Sum(r => r.Filled))</td><td class="number">@Money.Format(rows.Sum(r => r.Reserved))</td><td class="number">@Money.Format(rows.Sum(r => r.OpenAmount))</td><td class="number">@Money.Format(rows.Sum(r => r.Closed))</td><td class="number">@Money.Format(rows.Sum(r => r.Awaiting))</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="panel-note">Approved is the total of joined, offer accepted, open and closed. Awaiting approval is not part of it and does not depend on the period.</p>
+    }
+</section>

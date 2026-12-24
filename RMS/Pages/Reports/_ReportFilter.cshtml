@@ -1,0 +1,11 @@
+@model ReportFilterModel
+<form method="get" class="toolbar" data-auto-submit>
+    @if (Model.HasPeriod)
+    {
+        <label class="inline-field">@(Model.Period == "From" ? "From" : $"{Model.Period} from")<input class="form-control" type="date" name="From" value="@Model.Query.Start.ToString("yyyy-MM-dd")" /></label>
+        <label class="inline-field">to<input class="form-control" type="date" name="To" value="@Model.Query.End.ToString("yyyy-MM-dd")" /></label>
+    }
+    @if (Model.HasMore) { <select class="form-select" name="All" aria-label="Companies"><option value="false">This company</option><option value="true" selected="@Model.Query.All">All my companies</option></select> }
+    @if (!Model.Query.All) { <select class="form-select" name="DepartmentId" aria-label="Department"><option value="">All departments</option>@foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.Query.DepartmentId)">@d.Name</option> }</select> }
+    <button class="btn btn-light">Show</button>
+</form>

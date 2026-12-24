@@ -1,0 +1,6 @@
+@model DocumentDetailsModel
+<form method="post" enctype="multipart/form-data" asp-page-handler="Upload" asp-route-documentId="@Model.Chosen.ApplicationDocumentId" data-drawer-heading="Upload @Model.Chosen.TypeName" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="field"><label for="files">Files<span class="required" aria-hidden="true">*</span></label><input class="form-control" type="file" id="files" name="Form.File" multiple accept=".pdf,.jpg,.jpeg,.png" /><div class="field-hint">Up to @DocumentService.MaxFiles files, PDF, JPG or PNG, 5 MB each.@(Model.Chosen.Current is null ? "" : " They replace the current upload, which stays in the history.")</div><div class="field-error">@Html.ValidationMessage("Form.File")</div></div>
+    <div class="drawer-actions"><button class="btn btn-primary">Upload</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

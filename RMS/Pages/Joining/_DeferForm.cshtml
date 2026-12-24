@@ -1,0 +1,10 @@
+@model JoiningDetailsModel
+<form method="post" asp-page-handler="Defer" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Defer.JoiningId" /><input type="hidden" asp-for="Defer.RowVersion" />
+    <p>Agreed until now: @Model.Detail.Joining.JoiningDate.ToString("dd MMM yyyy"). The vacancy stays reserved.</p>
+    <field asp-for="Defer.NewDate" kind="date" />
+    <field asp-for="Defer.AskedBy" kind="select" items="@(new[] { new SelectListItem("The candidate", "Candidate"), new SelectListItem("The company", "Company") })" hint="When the company asks, the candidate still has to confirm the new date." />
+    <field asp-for="Defer.Reason" kind="textarea" />
+    <div class="drawer-actions"><button class="btn btn-primary">Move date</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

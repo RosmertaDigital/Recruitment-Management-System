@@ -1,0 +1,30 @@
+@page
+@model OffersModel
+@{ ViewData["Title"] = "Offers and LOI"; }
+<page-header title="Offers and LOI" subtitle="Letters of intent and offer letters, up to the answer of the candidate.">@if (Model.Current.Can(Permissions.LetterTemplatesView)) { <a class="btn btn-light" asp-page="/Offers/Templates"><icon name="file-text" />Templates</a> }</page-header>
+<section class="panel">
+    <partial name="_SelectionToolbar" model="Model.Toolbar" />
+    @if (Model.Items.Total == 0) { <partial name="_Empty" model="Model.Empty" /> }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Candidate</th><th>Job</th><th>LOI</th><th>Offer letter</th><th>Answer by</th><th>Joining</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="/Offers/Details" asp-route-id="@a.ApplicationId"><strong>@a.FullName</strong></a><span class="nowrap">@a.ApplicationNo</span></div></td><td><div class="cell-stack cell-wide"><span class="ink">@a.JobTitle</span><span>@a.DepartmentName</span></div></td>
+                            <td>@if (a.Loi is null) { @:Not prepared
+                            } else { var (text, kind) = LetterStatus.Display[a.Loi]; <status kind="@kind" text="@text" /> }</td>
+                            <td>@if (a.Offer is null) { @:Not prepared
+                            } else { var (text, kind) = LetterStatus.Display[a.Offer]; <status kind="@kind" text="@text" /> }</td>
+                            <td class="nowrap">@a.ValidUntil?.ToString("dd MMM yyyy")</td><td class="nowrap">@a.JoiningDate?.ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

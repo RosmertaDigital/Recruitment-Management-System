@@ -1,0 +1,90 @@
+@page "{id:int}"
+@model DocumentDetailsModel
+@{
+    var d = Model.Detail;
+    var s = d.Scope;
+    ViewData["Title"] = $"Documents of {s.FullName}";
+    var canManage = d.IsOpen && s.CanManageDocuments;
+}
+<a class="back-link" asp-page="/Documents/Index"><icon name="arrow-left" />Documents</a>
+<page-header title="@s.FullName" subtitle="@($"Documents · {s.JobTitle} · {s.ApplicationNo}")">
+    @if (s.CanRead) { <a class="btn btn-light" asp-page="/Applications/Details" asp-route-id="@s.ApplicationId">Application</a> }
+    @if (canManage)
+    {
+        <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "AskForm")" data-drawer-title="Ask for a document"><icon name="plus" />Ask for a document</button>
+        if (d.Documents.Count > 0)
+        {
+            <form method="post" asp-page-handler="Link" data-confirm="@(d.Link is null ? "Anybody with the link can upload documents for this candidate, so send it only to them." : "The link you sent before stops working at once.")" data-confirm-title="Create an upload link?" data-confirm-button="Create link"><button class="btn btn-primary"><icon name="upload" />@(d.Link is null ? "Create upload link" : "New upload link")</button></form>
+        }
+    }
+</page-header>
+@if (Model.NewLink is not null)
+{
+    <section class="secret" aria-label="Upload link">
+        <icon name="key-round" />
+        <div><strong>Upload link for @s.FullName</strong><p>Send it to the candidate yourself. It is shown only this once.</p></div>
+        <code id="uploadLink">@Model.NewLink</code>
+        <button type="button" class="btn btn-light btn-sm" data-copy="#uploadLink"><icon name="copy" />Copy</button>
+    </section>
+}
+@if (!d.IsOpen) { <section class="panel next-step"><icon name="info" /><div><strong>Nothing can be changed</strong>The application is now: @ApplicationStatus.Display[s.Status].Text.ToLowerInvariant().</div></section> }
+<div class="split split-wide">
+    <div>
+        @if (d.Documents.Count == 0)
+        {
+            <section class="panel">
+                <partial name="_Empty" model="@(new EmptyModel("file-text", "No documents asked for", "Put the usual documents on the list, or ask for single ones."))" />
+                @if (canManage) { <form method="post" asp-page-handler="Start" class="panel-note"><button class="btn btn-primary">Ask for the usual documents</button></form> }
+            </section>
+        }
+        @foreach (var group in d.Documents.GroupBy(x => x.AskedAt))
+        {
+            <section class="panel">
+                <div class="panel-head"><h2>@(group.Key == "Selection" ? "After selection" : "Before joining")</h2></div>
+                @foreach (var x in group)
+                {
+                    var (text, kind) = DocumentStatus.Display[x.Status];
+                    <div class="round">
+                        <div class="round-head">
+                            <h3>@x.TypeName</h3><status kind="@kind" text="@text" />
+                            <span class="muted">@(x.IsRequired ? "" : "Optional")@(x.IsConfidential ? (x.IsRequired ? "Confidential" : " · confidential") : "")</span>
+                            <div class="round-actions">
+                                @if (d.IsOpen && s.CanVerifyDocuments && x.CanOpen && x.Current is not null) { <button type="button" class="btn btn-@(x.Status == DocumentStatus.Uploaded ? "primary" : "light") btn-sm" data-drawer="@Url.Page(null, "ReviewForm", new { documentId = x.ApplicationDocumentId })" data-drawer-title="Verify @x.TypeName">@(x.Status == DocumentStatus.Uploaded ? "Verify" : "Review again")</button> }
+                                @if (canManage && x.TakesUploads) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "UploadForm", new { documentId = x.ApplicationDocumentId })" data-drawer-title="Upload @x.TypeName">Upload</button> }
+                                @if (canManage && x.Status is DocumentStatus.Requested or DocumentStatus.Rejected) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "WaiveForm", new { documentId = x.ApplicationDocumentId })" data-drawer-title="Not needed">Not needed</button> }
+                                @if (canManage && x.Status == DocumentStatus.Waived) { <form method="post" asp-page-handler="Restore" asp-route-documentId="@x.ApplicationDocumentId" asp-route-rowVersion="@x.RowVersion"><button class="btn btn-light btn-sm">Ask for it again</button></form> }
+                            </div>
+                        </div>
+                        @if (x.Status == DocumentStatus.Waived) { <p class="round-facts">Not needed: @x.WaivedReason</p> }
+                        else if (x.Note is not null) { <p class="round-facts">Note to the candidate: @x.Note</p> }
+                        @foreach (var u in x.Submissions)
+                        {
+                            <div class="round-facts">
+                                <strong>Upload @u.SubmissionNo</strong> by @(u.SubmittedByName ?? "the candidate"), @IndianTimeZone.Format(u.SubmittedOn)@(u.Status switch { "Verified" => $". Verified by {u.ReviewedByName}", "Rejected" => $". Rejected by {u.ReviewedByName}: {u.ReviewNote}", "Replaced" => ". Replaced by a newer upload", _ => "" })
+                                @if (x.CanOpen)
+                                {
+                                    <div class="round-actions">@foreach (var f in u.Files) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "Preview", new { documentId = x.ApplicationDocumentId, fileId = f.FileId })" data-drawer-title="@x.TypeName" data-drawer-size="wide"><icon name="eye" />@f.FileName</button> }</div>
+                                }
+                            </div>
+                        }
+                        @if (!x.CanOpen && x.Submissions.Count > 0) { <p class="round-facts">Only people with access to confidential documents can open the files.</p> }
+                    </div>
+                }
+            </section>
+        }
+    </div>
+    <section class="panel">
+        <div class="panel-head"><h2>Upload link</h2></div>
+        @if (d.Link is null) { <p class="panel-body muted">There is no link. The candidate can use one to upload documents without a login.</p> }
+        else
+        {
+            <dl class="facts">
+                <dt>State</dt><dd><status kind="@(d.Link.IsExpired ? "neutral" : "success")" text="@(d.Link.IsExpired ? "Expired" : "Works")" /></dd>
+                <dt>@(d.Link.IsExpired ? "Expired" : "Works until")</dt><dd>@IndianTimeZone.Format(d.Link.ExpiresOn)</dd>
+                <dt>Last opened</dt><dd>@IndianTimeZone.Format(d.Link.LastUsedOn)</dd>
+                <dt>Created</dt><dd>@d.Link.CreatedByName, @IndianTimeZone.Format(d.Link.CreatedOn)</dd>
+            </dl>
+            @if (canManage) { <form method="post" asp-page-handler="EndLink" class="panel-note" data-confirm="The candidate cannot upload anything until you create a new link." data-confirm-title="End the link?" data-confirm-button="End link"><button class="btn btn-light btn-sm"><icon name="ban" />End link</button></form> }
+        }
+    </section>
+</div>

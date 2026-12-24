@@ -1,0 +1,9 @@
+@model CompaniesModel
+<form method="post" asp-page-handler="Save" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.Id" /><input type="hidden" asp-for="Form.RowVersion" />
+    <field asp-for="Form.Code" hint="Short code shown across the system, such as RTL." autofocus="true" />
+    <field asp-for="Form.Name" hint="Full legal name. It will appear on offer letters." />
+    @if (Model.Form.Id != 0) { <field asp-for="Form.IsActive" kind="switch" hint="Inactive companies cannot be selected." /> }
+    <div class="drawer-actions"><button class="btn btn-primary">Save company</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

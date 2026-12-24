@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Rosmerta RMS</title>
+    <link rel="icon" type="image/png" href="~/images/rtl-mark.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/rms.css" asp-append-version="true" />
+</head>
+<body class="account-page@(ViewData["Wide"] is true ? " is-wide" : "")" data-base="@Url.Content("~/")">
+    <div class="account-side">
+    <main class="account-main" id="main">
+        <img src="~/images/rtl-logo.png" asp-append-version="true" alt="Rosmerta Technologies Limited" width="205" height="60" />
+        @RenderBody()
+    </main>
+    <p class="account-foot">@(ViewData["Foot"] ?? "Recruitment Management System. For authorized Rosmerta Group users.")</p>
+    </div>
+    <partial name="_AccountPanel" />
+    <partial name="_Overlays" />
+    <script src="~/lib/bootstrap/bootstrap.bundle.min.js" asp-append-version="true"></script>
+    <script src="~/js/rms.js" asp-append-version="true"></script>
+</body>
+</html>

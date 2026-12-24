@@ -1,0 +1,20 @@
+@model (RMS.Libraries.Approvals.ApprovalWorkflowType Type, RMS.Libraries.Approvals.WorkflowVersion Version)
+@using RMS.Libraries.Approvals
+<div class="table-wrap">
+    <table class="table">
+        <thead><tr><th>Step</th><th>Approver</th><th>When</th><th>Reminder</th><th>Escalation</th></tr></thead>
+        <tbody>
+            @foreach (var s in Model.Version.Steps)
+            {
+                var parallel = Model.Version.Steps.Count(x => x.StepNo == s.StepNo) > 1;
+                <tr>
+                    <td><div class="cell-stack"><strong>@s.StepNo. @s.StepName</strong>@if (parallel) { <span>At the same time as the other step @s.StepNo</span> }</div></td>
+                    <td>@(s.ApproverType == ApproverTypes.Role ? $"Anyone with the {s.ApproverRoleName} role" : ApproverTypes.Labels[s.ApproverType])</td>
+                    <td>@ApprovalRules.Describe(Model.Type, s)</td>
+                    <td>@(s.ReminderDays is null ? "None" : s.ReminderDays == 1 ? "Every day" : $"Every {s.ReminderDays} days")</td>
+                    <td>@(s.EscalationDays is null ? "None" : $"To {s.EscalationRoleName} after {s.EscalationDays} day{(s.EscalationDays == 1 ? "" : "s")}")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

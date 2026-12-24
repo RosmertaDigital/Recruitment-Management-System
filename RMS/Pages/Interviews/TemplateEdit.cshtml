@@ -1,0 +1,22 @@
+@page "{id:int?}"
+@model TemplateEditModel
+@{ var isNew = Model.Form.TemplateId == 0; ViewData["Title"] = isNew ? "Add interview template" : "Edit interview template"; }
+<a class="back-link" href="@Url.Page("/Interviews/Setup", new { id = (int?)null })"><icon name="arrow-left" />Interview set-up</a>
+<page-header title="@ViewData["Title"]" subtitle="Rounds are copied to an application when the candidate clears HR screening." />
+<form method="post" class="form-page" data-single-submit data-warn-unsaved data-repeat>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.RowVersion" />
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Used for</h2><p>Leave designation and grade empty for every position without a template of its own.</p></div>
+        <div class="form-grid">
+            <field asp-for="Form.TemplateName" wide="true" />
+            <field asp-for="Form.DesignationId" kind="select" empty-text="Any designation" items="@Model.Designations.Select(o => new SelectListItem(o.Name, o.Id.ToString()))" />
+            <field asp-for="Form.GradeId" kind="select" empty-text="Any grade" items="@Model.Grades.Select(o => new SelectListItem(o.Name, o.Id.ToString()))" />
+            <field asp-for="Form.IsActive" kind="switch" wide="true" />
+        </div>
+    </section>
+    <div data-repeat-list>@foreach (var r in Model.Rounds()) { <partial name="_TemplateRound" model="r" /> }</div>
+    <template><partial name="_TemplateRound" model="@(new TemplateRoundModel("__key__", new TemplateRoundForm()))" /></template>
+    <p><button type="button" class="btn btn-light" data-repeat-add><icon name="plus" />Add round</button></p>
+    <div class="form-actions"><button class="btn btn-primary"><icon name="save" />Save template</button><a class="btn btn-light" href="@Url.Page("/Interviews/Setup", new { id = (int?)null })">Cancel</a></div>
+</form>

@@ -1,0 +1,63 @@
+@page "{id:int}"
+@model InterviewFeedbackModel
+@{
+    var d = Model.Data;
+    var i = d.Interview;
+    var p = d.Candidate;
+    ViewData["Title"] = $"{i.RoundName}, {i.FullName}";
+}
+<a class="back-link" asp-page="/Interviews/Index"><icon name="arrow-left" />Interviews</a>
+<page-header title="@i.FullName" subtitle="@($"{i.RoundName} · {i.JobTitle} · {d.ApplicationNo}")">
+    @if (p.Resume is not null && i.Status is "Scheduled" or "Completed") { <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "Preview")" data-drawer-title="Resume of @i.FullName" data-drawer-size="wide"><icon name="eye" />Preview resume</button> }
+    @if (i.Status == "Scheduled") { <a class="btn btn-light" href="@Url.Page("/Interviews/Index", "File", new { interviewId = i.InterviewId, id = (int?)null })"><icon name="calendar" />Calendar file</a> }
+</page-header>
+<div class="split split-wide">
+    <div>
+        @if (d.CanSubmit)
+        {
+            <form method="post" data-single-submit data-warn-unsaved>
+                <section class="panel">
+                    <div class="panel-head"><div><h2>Your feedback</h2><p>1 is poor, 5 is excellent. You cannot change it after submitting.</p></div></div>
+                    <div class="panel-body">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                        <div class="form-grid">@foreach (var c in d.Criteria) { <partial name="_Rating" model="@(new RatingModel($"Form.Ratings[{c.Id}]", c.Name, Model.Form.Ratings.GetValueOrDefault(c.Id)))" /> }</div>
+                        <field asp-for="Form.Strengths" kind="textarea" rows="2" /><field asp-for="Form.Concerns" kind="textarea" rows="2" />
+                        <field asp-for="Form.Recommendation" kind="select" items="@InterviewNames.Recommendations.Select(r => new SelectListItem(r.Value.Text, r.Key))" />
+                        <field asp-for="Form.Comments" kind="textarea" rows="4" hint="Explain your recommendation. HR and the hiring manager read this." />
+                        <button class="btn btn-primary"><icon name="send" />Submit feedback</button>
+                    </div>
+                </section>
+            </form>
+        }
+        else if (d.Mine is null)
+        {
+            <section class="panel next-step"><icon name="clock" /><div>@if (i.Status is "Scheduled") { <strong>Feedback opens when the interview starts</strong> @i.When } else { <strong>@i.Display.Text</strong> <text>No feedback is needed.</text> }</div></section>
+        }
+        @if (d.Mine is not null)
+        {
+            <section class="panel"><div class="panel-head"><h2>Feedback of the panel</h2></div><div class="panel-body">@foreach (var x in i.Panel) { <partial name="/Pages/Applications/_Feedback.cshtml" model="x" /> }</div></section>
+        }
+        @if (d.JobDescription is not null) { <section class="panel"><div class="panel-head"><h2>Job description</h2></div><div class="panel-body long-text">@d.JobDescription</div></section> }
+    </div>
+    <div>
+        <section class="panel">
+            <div class="panel-head"><h2>Interview</h2><status kind="@i.Display.Kind" text="@i.Display.Text" /></div>
+            <dl class="facts">
+                <dt>When</dt><dd>@i.When</dd><dt>How</dt><dd>@InterviewNames.Modes[i.Mode]</dd>
+                @if (i.Place is not null) { <dt>@(i.Mode == "Online" ? "Meeting" : "Where")</dt><dd>@if (i.IsLink) { <a href="@i.Place" target="_blank" rel="noopener noreferrer">Open meeting</a> } else { @i.Place }</dd> }
+                <dt>Panel</dt><dd>@string.Join(", ", i.Panel.Select(x => x.EmployeeName))</dd>
+                @if (i.Instructions is not null) { <dt>Notes</dt><dd class="long-text">@i.Instructions</dd> }
+            </dl>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Candidate</h2></div>
+            <dl class="facts">
+                <dt>Current role</dt><dd>@(p.CurrentDesignation is null && p.CurrentCompany is null ? "Not filled in" : string.Join(", ", new[] { p.CurrentDesignation, p.CurrentCompany }.Where(x => x is not null)))</dd>
+                <dt>Experience</dt><dd>@(p.TotalExperience is null ? "Not filled in" : $"{Money.Plain(p.TotalExperience)} years")</dd>
+                <dt>Skills</dt><dd>@if (p.Skills.Count == 0) { <text>Not filled in</text> } else { <ul class="tag-list">@foreach (var x in p.Skills) { <li>@x</li> }</ul> }</dd>
+                <dt>Education</dt><dd>@(p.Education ?? "Not filled in")</dd><dt>Qualifications</dt><dd>@(p.Qualification ?? "Not filled in")</dd>
+            </dl>
+        </section>
+        <section class="panel"><div class="panel-head"><h2>What the job needs</h2></div><dl class="facts"><dt>Qualification</dt><dd>@d.RequiredQualification</dd><dt>Skills</dt><dd>@d.RequiredSkills</dd></dl></section>
+    </div>
+</div>

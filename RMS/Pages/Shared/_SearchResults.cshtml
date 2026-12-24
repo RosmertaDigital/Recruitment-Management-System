@@ -1,0 +1,15 @@
+@model SearchModel
+@if (Model.Groups.Count == 0)
+{
+    <partial name="_Empty" model="@(new EmptyModel("search", "No results", "Enter at least 2 characters of a name or code. Only records you have access to are searched."))" />
+}
+@foreach (var group in Model.Groups)
+{
+    <div class="result-group">
+        <div class="result-head"><icon name="@group.Icon" />@group.Name @if (group.Total > group.Hits.Count) { <a href="@Url.Content("~" + group.AllUrl)">View all @group.Total</a> }</div>
+        @foreach (var hit in group.Hits)
+        {
+            <a class="result" href="@Url.Content("~" + hit.Url)"><strong>@hit.Title</strong><span>@hit.Detail</span></a>
+        }
+    </div>
+}

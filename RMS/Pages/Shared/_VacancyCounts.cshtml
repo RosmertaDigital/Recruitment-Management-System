@@ -1,0 +1,8 @@
+@model RMS.Libraries.Requisitions.VacancyCounts
+<dl class="counts">
+    <div><dt>Approved</dt><dd>@Model.Approved</dd></div>
+    <div class="is-main"><dt>Open</dt><dd>@Model.Open</dd></div>
+    <div><dt>Offer accepted</dt><dd>@Model.Reserved</dd></div>
+    <div><dt>Joined</dt><dd>@Model.Filled</dd></div>
+    <div><dt>Closed</dt><dd>@Model.Closed</dd></div>
+</dl>

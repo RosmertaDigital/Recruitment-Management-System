@@ -1,0 +1,114 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var user = Model.Current;
+    var c = Model.Counts;
+}
+<page-header title="@($"{Model.Greeting}, {user.FullName.Split(' ')[0]}")" subtitle="@(user.Company?.CompanyName)" />
+
+@if (c is null)
+{
+    <section class="panel">
+        <partial name="_Empty" model="@(new EmptyModel("building-2", "No company assigned", "You can sign in, but no company is linked to your account yet. Ask your administrator to give you a role."))" />
+    </section>
+    return;
+}
+
+<div class="tiles">
+    @foreach (var tile in Model.Tiles)
+    {
+        <a class="tile" href="@Url.Content("~" + tile.Url)">
+            <span class="tile-label"><icon name="@tile.Icon" />@tile.Label</span>
+            <strong>@tile.Value.ToString("N0")</strong>
+        </a>
+    }
+</div>
+
+@if (Model.Work.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>To do in recruitment</h2></div>
+        <ul class="row-list work-list">@foreach (var w in Model.Work) { <li><a href="@Url.Content("~" + w.Url)"><icon name="@w.Icon" />@w.Label</a><strong>@w.Value.ToString("N0")</strong></li> }</ul>
+    </section>
+}
+
+@if (Model.Waiting.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Waiting for my approval</h2><a asp-page="/Approvals/Index">View all</a></div>
+        <ul class="row-list">
+            @foreach (var task in Model.Waiting)
+            {
+                <li>
+                    <div><strong>@task.DocumentTitle</strong><span>@task.RequesterName · @task.CompanyCode · @task.StepName · @IndianTimeZone.Relative(task.ActivatedOn!.Value)</span></div>
+                    <a class="btn btn-primary btn-sm" href="@Url.Content("~" + task.DocumentUrl)">Review</a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Model.FeedbackDue.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Waiting for my interview feedback</h2><a asp-page="/Interviews/Index">My interviews</a></div>
+        <ul class="row-list">@foreach (var i in Model.FeedbackDue.Take(5)) { <li><div><strong>@i.FullName</strong><span>@i.RoundName · @i.JobTitle · @i.When</span></div><a class="btn btn-primary btn-sm" asp-page="/Interviews/Feedback" asp-route-id="@i.InterviewId">Give feedback</a></li> }</ul>
+    </section>
+}
+
+@if (Model.Checks.Count > 0 || Model.Headcount.Count > 0)
+{
+    <div class="split">
+        @if (Model.Checks.Count > 0)
+        {
+            <section class="panel">
+                <div class="panel-head"><div><h2>Ready for approvals</h2><p>Requisitions are routed using this data, so gaps here will stop an approval.</p></div></div>
+                <ul class="row-list">
+                    @foreach (var check in Model.Checks)
+                    {
+                        <li>
+                            <div><strong>@(check.Count == 0 ? check.Done : check.Open)</strong><span>@check.Why</span></div>
+                            @if (check.Count == 0) { <status kind="success" text="Complete" /> }
+                            else { <a class="btn btn-light btn-sm" href="@Url.Content("~" + check.Url)">Review @check.Count</a> }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (Model.Headcount.Count > 0)
+        {
+            var max = Model.Headcount.Max(h => h.Employees);
+            <section class="panel">
+                <div class="panel-head"><div><h2>Active employees by department</h2>@if (Model.Headcount.Count == 8) { <p>The 8 largest departments</p> }</div></div>
+                <table class="bars">
+                    <caption class="visually-hidden">Active employees by department</caption>
+                    @foreach (var row in Model.Headcount)
+                    {
+                        <tr title="@row.DepartmentName: @row.Employees active employees">
+                            <th scope="row">@row.DepartmentName</th>
+                            <td><progress value="@row.Employees" max="@max" aria-hidden="true"></progress></td>
+                            <td class="number">@row.Employees</td>
+                        </tr>
+                    }
+                </table>
+            </section>
+        }
+    </div>
+}
+
+@if (Model.Activity.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Recent changes</h2><a href="~/Administration/Audit">View audit trail</a></div>
+        <ul class="row-list">
+            @foreach (var item in Model.Activity)
+            {
+                <li>
+                    <div><strong>@item.EntityName</strong><span>@item.EntityType @item.Action.ToLowerInvariant() by @item.UserName</span></div>
+                    <time class="muted" datetime="@item.OccurredOn.ToString("o")" title="@IndianTimeZone.Format(item.OccurredOn)">@IndianTimeZone.Relative(item.OccurredOn)</time>
+                </li>
+            }
+        </ul>
+    </section>
+}

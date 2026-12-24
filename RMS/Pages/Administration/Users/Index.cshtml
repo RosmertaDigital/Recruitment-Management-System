@@ -1,0 +1,46 @@
+@page
+@model UsersModel
+@{ ViewData["Title"] = "Users"; }
+<page-header title="Users" subtitle="@($"People who can sign in and work in {Model.Current.Company!.CompanyName}.")">
+    @if (Model.CanManage)
+    {
+        <button type="button" class="btn btn-primary" data-drawer="@Url.Page(null, "Form")" data-drawer-title="Add user"><icon name="user-plus" />Add user</button>
+    }
+</page-header>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by name, user name or email" aria-label="Search users" /></div>
+        <select name="RoleId" class="form-select" aria-label="Role">
+            <option value="">All roles</option>
+            @foreach (var r in Model.Roles) { <option value="@r.Id" selected="@(r.Id == Model.Query.RoleId)">@r.Name</option> }
+        </select>
+        <select name="Status" class="form-select" aria-label="Status" asp-for="Query.Status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option></select>
+        <button class="btn btn-light">Search</button>
+    </form>
+    @if (Model.Items.Total == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("user-cog", "No users found", "Try a different search, role or status."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th sort="name" by="Model.Query" default="true">User</th><th sort="username" by="Model.Query">User name</th><th>Roles here</th><th sort="lastlogin" by="Model.Query">Last sign-in</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach (var u in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="Details" asp-route-id="@u.UserId"><strong>@u.FullName</strong></a><span>@u.Email</span></div></td>
+                            <td>@u.UserName</td>
+                            <td>@if (u.Roles is not null) { @u.Roles } else { <span class="muted">No access</span> }</td>
+                            <td>@IndianTimeZone.Format(u.LastLoginOn)</td>
+                            <td>@if (u.IsActive && u.IsLocked) { <status kind="warning" text="Locked" /> } else { <status active="u.IsActive" /> }</td>
+                            <td class="actions"><a class="icon-button" asp-page="Details" asp-route-id="@u.UserId" aria-label="Open @u.FullName"><icon name="chevron-right" /></a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

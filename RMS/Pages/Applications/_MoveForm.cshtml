@@ -1,0 +1,35 @@
+@model ApplicationDetailsModel
+@{
+    var m = Model.Move;
+    var text = ApplicationDetailsModel.Texts[m.Action];
+    var pending = Model.Detail.Pending;
+    var decides = m.Action == ApplicationAction.Decide && pending is not null;
+    var reasons = m.Action == ApplicationAction.Reject || (decides && pending!.Recommendation == ApplicationStatus.Rejected) ? Model.RejectReasons : m.Action == ApplicationAction.Withdraw ? Model.WithdrawReasons : null;
+}
+<form method="post" asp-page="/Applications/Details" asp-page-handler="Move" asp-route-id="@Model.Scope.ApplicationId" data-drawer-form data-drawer-heading="@text.Button: @Model.Scope.FullName">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" name="Move.Action" value="@m.Action" /><input type="hidden" name="Move.RowVersion" value="@m.RowVersion" />
+    @if (text.Help.Length > 0) { <p>@text.Help</p> }
+    @if (m.Action == ApplicationAction.Recommend)
+    {
+        <field asp-for="Move.Recommendation" kind="select" required="true" items="@(new[] { "Selected", "Backup", "Rejected" }.Select(r => new SelectListItem(SelectionRow.Text(r), r)))" />
+    }
+    @if (decides)
+    {
+        <div class="feedback"><strong>@pending!.RecommendedByName recommends: @SelectionRow.Text(pending.Recommendation).ToLowerInvariant()</strong><p>@pending.Justification</p></div>
+        <br />
+        <field asp-for="Move.Decision" kind="select" required="true" items="@(new[] { new SelectListItem($"Confirm: {SelectionRow.Text(pending.Recommendation).ToLowerInvariant()}", "Confirm"), new SelectListItem("Return to the hiring manager", "Return") })" />
+    }
+    @if (reasons is not null)
+    {
+        <div data-show-when="@(decides ? "Move.Decision=Confirm" : $"Move.Action={m.Action}")"><field asp-for="Move.ReasonId" kind="select" required="true" items="@reasons.Select(r => new SelectListItem(r.Name, r.Id.ToString()))" /></div>
+    }
+    @if (Model.OffersOverride) { <field asp-for="Move.Override" kind="switch" hint="Your reason stays in the history." /> }
+    <div class="field">
+        <label for="moveComments">@text.Comment@if (text.IsRequired) { <span class="required" aria-hidden="true">*</span> }</label>
+        <textarea class="form-control" id="moveComments" name="Move.Comments" rows="4" maxlength="1000">@m.Comments</textarea>
+        @if (decides) { <div class="field-hint">Needed when you return the recommendation.</div> }
+        <div class="field-error">@Html.ValidationMessage("Move.Comments")</div>
+    </div>
+    <div class="drawer-actions"><button class="btn btn-@text.Kind">@(decides ? "Save decision" : text.Button)</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

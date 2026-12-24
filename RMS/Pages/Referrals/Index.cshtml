@@ -1,0 +1,10 @@
+@page
+@model ReferralsModel
+@{ ViewData["Title"] = "My referrals"; }
+<page-header title="My referrals" subtitle="People you recommended for a job here."><a class="btn btn-light" asp-page="/Jobs/Internal"><icon name="megaphone" />Internal openings</a></page-header>
+<section class="panel">
+    @if (Model.Items.Count == 0) { <partial name="_Empty" model="@(new EmptyModel("user-plus", "No referrals yet", "Open Internal openings and choose Refer someone."))" /> }
+    <ul class="row-list">
+        @foreach (var r in Model.Items) { <li><div><strong>@r.FullName</strong><span>@r.JobTitle · @r.JobNo · @IndianTimeZone.FromUtc(r.AppliedOn).ToString("dd MMM yyyy")</span></div><status kind="@r.Display.Kind" text="@r.Display.Text" /></li> }
+    </ul>
+</section>

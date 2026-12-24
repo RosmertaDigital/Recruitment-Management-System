@@ -1,0 +1,39 @@
+@page "{report}"
+@model ReportViewModel
+@{
+    var definition = Model.Definition;
+    var r = Model.Result;
+    ViewData["Title"] = definition.Title;
+    const int most = 200;
+}
+<a class="back-link" href="@Url.Page("/Reports/Index", ReportFilterModel.Route(Model.Query))"><icon name="arrow-left" />Reports and MIS</a>
+<page-header title="@definition.Title" subtitle="@(Model.Query.All ? $"{definition.Description} Companies: {Model.CompanyNames}." : definition.Description)">
+    @if (r is { Rows.Count: > 0 }) { <a class="btn btn-light" href="@Url.Page(null, "Excel", ReportFilterModel.Route(Model.Query, definition.Slug))"><icon name="download" />Export to Excel</a> }
+</page-header>
+<section class="panel">
+    <partial name="_ReportFilter" model="@(new ReportFilterModel(Model.Query, Model.Departments, definition.Period is not null, definition.Period ?? "", Model.HasMore))" />
+    @if (r is null) { <partial name="_Empty" model="@(new EmptyModel("triangle-alert", "The period ends before it starts", "Change one of the dates."))" /> }
+    else if (r.Rows.Count == 0) { <partial name="_Empty" model="@(new EmptyModel("chart-column", "Nothing to show", definition.Period is null ? "There is no data for this report." : "Nothing happened in this period. Choose other dates or another department."))" /> }
+</section>
+@if (r is { Rows.Count: > 0 })
+{
+    @if (r.Chart is { Labels.Count: > 0 } chart) { <section class="panel"><div class="panel-head"><h2>@chart.Title</h2></div><partial name="_Chart" model="chart" /></section> }
+    <section class="panel">
+        <div class="table-wrap">
+            <table class="table budget-table">
+                <caption class="visually-hidden">@definition.Title</caption>
+                <thead><tr>@foreach (var c in definition.Columns) { <th class="@(c.IsNumber ? "number" : null)">@c.Name</th> }</tr></thead>
+                <tbody>
+                    @foreach (var row in r.Rows.Take(most))
+                    {
+                        <tr>@for (var i = 0; i < row.Length; i++) { var c = definition.Columns[i]; if (i == 0) { <th scope="row">@ReportResult.Format(c, row[i])</th> } else { <td class="@(c.IsNumber ? "number" : c.Kind == ColumnKind.Date ? "nowrap" : null)">@ReportResult.Format(c, row[i])</td> } }</tr>
+                    }
+                    @if (r.Totals is { } total) { <tr class="total-row"><th scope="row">Total</th>@for (var i = 1; i < total.Length; i++) { <td class="number">@ReportResult.Format(definition.Columns[i], total[i])</td> }</tr> }
+                </tbody>
+            </table>
+        </div>
+        @if (r.Rows.Count > most) { <p class="panel-note">The first @most of @(r.IsCut ? "more than " : "")@r.Rows.Count.ToString("N0") rows. The total and the Excel file contain @(r.IsCut ? $"the first {r.Rows.Count:N0}" : "all of them").</p> }
+        @if (definition.Note.Length > 0) { <p class="panel-note">@definition.Note</p> }
+    </section>
+}
+@section Scripts { <partial name="_ChartScripts" /> }

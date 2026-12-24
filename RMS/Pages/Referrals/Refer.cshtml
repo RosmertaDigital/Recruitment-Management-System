@@ -1,0 +1,21 @@
+@page "{id:int}"
+@model ReferModel
+@{ ViewData["Title"] = "Refer someone"; }
+<a class="back-link" asp-page="/Jobs/Internal"><icon name="arrow-left" />Internal openings</a>
+<page-header title="Refer someone" subtitle="@Model.Opening" />
+<form method="post" class="form-page" enctype="multipart/form-data" data-single-submit data-warn-unsaved>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Person</h2><p>At least an email address or a mobile number is needed.</p></div>
+        <div class="form-grid"><field asp-for="Form.FullName" wide="true" autofocus /><field asp-for="Form.Email" /><field asp-for="Form.Mobile" /><field asp-for="Form.CurrentCompany" /><field asp-for="Form.CurrentDesignation" /><field asp-for="Form.TotalExperience" /></div>
+    </section>
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Your recommendation</h2></div>
+        <div class="form-grid">
+            <field asp-for="Form.Note" kind="textarea" rows="3" wide="true" />
+            <div class="field field-wide"><label for="File">Resume</label><input type="file" id="File" name="File" class="form-control" accept=".pdf,.docx" aria-describedby="File_hint" /><div class="field-hint" id="File_hint">PDF or Word (.docx), up to 5 MB.</div><div class="field-error">@Html.ValidationMessage("Form.File")</div></div>
+            <field asp-for="Form.HasAgreed" kind="switch" wide="true" />
+        </div>
+    </section>
+    <div class="form-actions"><button class="btn btn-primary"><icon name="send" />Send referral</button><a class="btn btn-light" asp-page="/Jobs/Internal">Cancel</a></div>
+</form>

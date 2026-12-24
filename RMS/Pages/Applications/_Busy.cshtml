@@ -1,0 +1,6 @@
+@model ApplicationDetailsModel
+<ul class="busy-list">
+    @if (Model.Busy.Count == 0) { <li>No interviewer has other appointments in RMS on @Model.Schedule.Date?.ToString("dd MMM yyyy").</li> }
+    else { <li><strong>Already taken on @Model.Schedule.Date?.ToString("dd MMM yyyy")</strong></li> }
+    @foreach (var b in Model.Busy) { <li>@b.EmployeeName: @b.Times (@b.Reason.ToLowerInvariant())</li> }
+</ul>

@@ -1,0 +1,25 @@
+@page
+@model RolesModel
+@{ ViewData["Title"] = "Roles"; }
+<page-header title="Roles" subtitle="What each role may do. Roles are shared by all companies; who holds them is set per company.">
+    @if (Model.CanManage) { <a class="btn btn-primary" asp-page="Edit"><icon name="plus" />Add role</a> }
+</page-header>
+<section class="panel">
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Role</th><th class="number">Permissions</th><th class="number">Users</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var role in Model.Items)
+                {
+                    <tr>
+                        <td><div class="cell-stack"><a asp-page="Edit" asp-route-id="@role.RoleId"><strong>@role.RoleName</strong></a><span>@role.Description</span></div></td>
+                        <td class="number">@(role.IsSuperAdmin ? "All" : role.PermissionCount)</td>
+                        <td class="number">@role.UserCount</td>
+                        <td><status active="role.IsActive" /></td>
+                        <td class="actions"><a class="icon-button" asp-page="Edit" asp-route-id="@role.RoleId" aria-label="Open @role.RoleName"><icon name="chevron-right" /></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

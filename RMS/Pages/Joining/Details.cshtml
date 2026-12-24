@@ -1,0 +1,98 @@
+@page "{id:int}"
+@model JoiningDetailsModel
+@{
+    var d = Model.Detail;
+    var (s, g, p) = (d.Scope, d.Joining, d.Position);
+    ViewData["Title"] = $"Joining of {s.FullName}";
+    var (statusText, statusKind) = JoiningStatus.Display[g.Status];
+    var days = g.JoiningDate.DayNumber - IndianTimeZone.Today.DayNumber;
+    var next = g.Status switch
+    {
+        JoiningStatus.Joined => ($"Joined on {g.JoinedOn:dd MMM yyyy}", g.EmployeeId is null ? "The employee record is still missing." : g.HandedOverOn is null ? "Enter the employee in HRMS, then mark the handover." : $"Entered in HRMS, {IndianTimeZone.Format(g.HandedOverOn)}."),
+        JoiningStatus.NoShow => ("Did not join", g.EndedReason ?? ""),
+        JoiningStatus.Cancelled => ("Cancelled", g.EndedReason ?? ""),
+        _ when !d.IsOpen => ("Nothing can be changed", $"The application is now: {ApplicationStatus.Display[s.Status].Text.ToLowerInvariant()}."),
+        _ when days > 0 => ($"Joining in {days} day{(days == 1 ? "" : "s")}", g.DateConfirmedOn is null ? "Ask the candidate to confirm the date." : "Complete the documents and the checklist."),
+        _ => (days == 0 ? "Joining is today" : $"Joining was expected {-days} day{(days == -1 ? "" : "s")} ago", "Confirm the joining, move the date or record that the person did not come.")
+    };
+}
+<a class="back-link" asp-page="/Joining/Index"><icon name="arrow-left" />Joining</a>
+<page-header title="@s.FullName" subtitle="@($"Joining · {s.JobTitle} · {s.ApplicationNo}")">
+    @if (s.CanRead) { <a class="btn btn-light" asp-page="/Applications/Details" asp-route-id="@s.ApplicationId">Application</a> }
+    @if (d.CanAct)
+    {
+        <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "DeferForm")" data-drawer-title="Move the joining date"><icon name="calendar" />Move date</button>
+        @if (days <= 0) { <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "NoShowForm")" data-drawer-title="Did not join"><icon name="circle-x" />Did not join</button> }
+        <button type="button" class="btn btn-@(days <= 0 ? "primary" : "light")" data-drawer="@Url.Page(null, "ConfirmForm")" data-drawer-title="Confirm joining"><icon name="user-check" />Confirm joining</button>
+    }
+    @if (Model.CanCreateEmployee) { <a class="btn btn-primary" asp-page="/Employees/Edit" asp-route-joiningId="@g.JoiningId"><icon name="user-plus" />Create employee record</a> }
+</page-header>
+<section class="panel next-step"><icon name="@(g.Status is JoiningStatus.NoShow or JoiningStatus.Cancelled ? "circle-x" : "info")" /><div><strong>@next.Item1</strong>@next.Item2</div></section>
+<div class="split split-wide">
+    <div>
+        <section class="panel">
+            <div class="panel-head"><div><h2>Required documents</h2>@if (g.Status == JoiningStatus.Planned) { <p>The joining can be confirmed once all of them are verified.</p> }</div>@if (s.CanSeeDocuments) { <a asp-page="/Documents/Details" asp-route-id="@s.ApplicationId">Open documents</a> }</div>
+            @if (d.OpenDocuments.Count == 0) { <p class="panel-body"><status kind="success" text="All verified" /></p> }
+            else { <ul class="row-list">@foreach (var x in d.OpenDocuments) { var (text, kind) = DocumentStatus.Display[x.Status]; <li><div>@x.TypeName</div><status kind="@kind" text="@text" /></li> }</ul> }
+            @if (g.OverrideReason is not null) { <p class="panel-note">Confirmed without all documents: @g.OverrideReason</p> }
+        </section>
+        <section class="panel">
+            <div class="panel-head"><div><h2>Checklist</h2><p>What has to be ready on the first day. Open items do not stop the joining.</p></div></div>
+            @if (d.Items.Count == 0) { <p class="panel-body muted">The checklist was empty when the offer was accepted.</p> }
+            <ul class="row-list">
+                @foreach (var x in d.Items)
+                {
+                    <li>
+                        <div><strong>@x.ItemName</strong><span>@(x.DoneOn is null ? x.Responsible : $"{x.DoneByName}, {IndianTimeZone.Format(x.DoneOn)}")</span></div>
+                        @if (s.CanManageJoining && g.Status is JoiningStatus.Planned or JoiningStatus.Joined)
+                        {
+                            <form method="post" asp-page-handler="Item" asp-route-joiningId="@g.JoiningId" asp-route-lineNo="@x.LineNo" asp-route-done="@(x.DoneOn is null)" data-single-submit><button class="btn btn-light btn-sm" aria-label="@(x.DoneOn is null ? "Done" : "Open again"): @x.ItemName">@if (x.DoneOn is null) { <icon name="check" /><text>Done</text> } else { <text>Open again</text> }</button></form>
+                        }
+                        else { <status kind="@(x.DoneOn is null ? "neutral" : "success")" text="@(x.DoneOn is null ? "Open" : "Done")" /> }
+                    </li>
+                }
+            </ul>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Joining history</h2></div>
+            @if (s.CanManageJoining)
+            {
+                <form method="post" asp-page-handler="Note" asp-route-joiningId="@g.JoiningId" class="note-form" data-single-submit><div class="field"><label for="note">Note</label><textarea class="form-control" id="note" name="note" rows="2" maxlength="1000" required></textarea></div><button class="btn btn-light">Add note</button></form>
+            }
+            @if (d.Activity.Count == 0) { <p class="panel-body muted">Nothing recorded yet.</p> } else { <partial name="_Timeline" model="@(new TimelineModel(d.Activity))" /> }
+        </section>
+    </div>
+    <div>
+        <section class="panel">
+            <div class="panel-head"><h2>Joining</h2><status kind="@statusKind" text="@statusText" /></div>
+            <dl class="facts">
+                <dt>In the offer</dt><dd>@g.OfferedDate.ToString("dd MMM yyyy")</dd>
+                <dt>Agreed date</dt><dd>@g.JoiningDate.ToString("dd MMM yyyy")</dd>
+                <dt>Confirmed</dt><dd>@if (g.DateConfirmedOn is not null) { @IndianTimeZone.Format(g.DateConfirmedOn) } else if (d.CanAct) { <form method="post" asp-page-handler="ConfirmDate" asp-route-joiningId="@g.JoiningId" asp-route-rowVersion="@g.RowVersion" data-single-submit><button class="btn btn-light btn-sm">Mark as confirmed</button></form> } else { @:Not yet
+                }</dd>
+                @if (g.JoinedOn is not null) { <dt>First working day</dt><dd>@g.JoinedOn.Value.ToString("dd MMM yyyy")</dd><dt>Employee</dt><dd>@(g.EmployeeLabel ?? "No record yet")</dd><dt>HRMS</dt><dd>@(g.HandedOverOn is null ? "Not handed over" : $"Handed over by {g.HandedOverByName}")</dd> }
+            </dl>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Position</h2></div>
+            <dl class="facts">
+                <dt>Designation</dt><dd>@p.DesignationName</dd><dt>Department</dt><dd>@p.DepartmentName</dd><dt>Grade</dt><dd>@(p.GradeCode ?? "Not set")</dd><dt>Location</dt><dd>@(p.LocationName ?? "Not set")</dd>
+                <dt>Employment type</dt><dd>@(p.EmploymentTypeName ?? "Not set")</dd><dt>Reports to</dt><dd>@p.ManagerName</dd><dt>Requisition</dt><dd>@p.RequisitionNo</dd>
+            </dl>
+        </section>
+        @if (d.Deferrals.Count > 0)
+        {
+            <section class="panel">
+                <div class="panel-head"><h2>Changes of the date</h2></div>
+                <ul class="row-list">@foreach (var x in d.Deferrals) { <li><div><strong>@x.OldDate.ToString("dd MMM") to @x.NewDate.ToString("dd MMM yyyy")</strong><span>Asked for by the @x.AskedBy.ToLowerInvariant(): @x.Reason</span><span>@x.CreatedByName, @IndianTimeZone.Format(x.CreatedOn)</span></div></li> }</ul>
+            </section>
+        }
+        @if (d.Earlier.Count > 0)
+        {
+            <section class="panel">
+                <div class="panel-head"><h2>Earlier joinings</h2></div>
+                <ul class="row-list">@foreach (var x in d.Earlier) { <li><div><strong>@x.JoiningDate.ToString("dd MMM yyyy")</strong><span>@x.EndedReason</span></div><status kind="@JoiningStatus.Display[x.Status].Kind" text="@JoiningStatus.Display[x.Status].Text" /></li> }</ul>
+            </section>
+        }
+    </div>
+</div>

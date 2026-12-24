@@ -1,0 +1,98 @@
+@page "{id:int}"
+@model CandidateDetailsModel
+@{
+    var d = Model.Detail;
+    ViewData["Title"] = d.FullName;
+    string Or(string? value) => value ?? "Not filled in";
+}
+<a class="back-link" asp-page="/Candidates/Index"><icon name="arrow-left" />Candidates</a>
+<page-header title="@d.FullName" subtitle="@string.Join(" · ", new[] { d.CandidateNo, d.CurrentDesignation, d.CurrentCompany }.Where(x => x is not null))">
+    @if (Model.CanAdd) { <button type="button" class="btn btn-primary" data-drawer="@Url.Page(null, "ApplyForm")" data-drawer-title="Add to a job"><icon name="plus" />Add to a job</button> }
+    @if (d.CanManage) { <a class="btn btn-light" asp-page="/Candidates/Edit" asp-route-id="@d.CandidateId"><icon name="pencil" />Edit</a> }
+</page-header>
+@if (d.HasOpenDuplicate || d.Missing.Count > 0)
+{
+    <section class="panel next-step"><icon name="info" /><div><strong>Missing information</strong><ul>@if (d.HasOpenDuplicate) { <li>Another record has the same email or mobile. It waits for a decision.</li> } @foreach (var m in d.Missing) { <li>@m</li> }</ul></div></section>
+}
+<div class="split split-wide">
+    <div>
+        <section class="panel">
+            <div class="panel-head"><h2>Applications</h2></div>
+            @if (d.Applications.Count == 0) { <p class="panel-body muted">Not in any application of this company.</p> }
+            <ul class="row-list">
+                @foreach (var a in d.Applications)
+                {
+                    var (text, kind) = ApplicationStatus.Display[a.Pipeline];
+                    <li>
+                        <div>@if (a.CanOpen) { <a asp-page="/Applications/Details" asp-route-id="@a.ApplicationId"><strong>@a.JobTitle</strong></a> } else { <strong>@a.JobTitle</strong> }<span>@a.ApplicationNo · @a.JobNo · @IndianTimeZone.FromUtc(a.AppliedOn).ToString("dd MMM yyyy")@(a.ClosingReason is null || !a.CanOpen ? "" : $" · {a.ClosingReason}")</span></div>
+                        <status kind="@kind" text="@text" />
+                    </li>
+                }
+            </ul>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Resumes</h2></div>
+            <ul class="row-list">
+                @foreach (var r in d.Resumes)
+                {
+                    <li>
+                        <div><strong>@r.FileName</strong><span>Version @r.VersionNo@(r.IsCurrent ? " (current)" : "") · @r.SizeText · @r.UploadedByName, @IndianTimeZone.Format(r.UploadedOn)@(r.HasText ? "" : " · not searchable, no text found")</span></div>
+                        <div class="round-actions">
+                            <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "Preview", new { resumeId = r.ResumeId })" data-drawer-title="Resume of @d.FullName" data-drawer-size="wide"><icon name="eye" />Preview</button>
+                            <a class="btn btn-light btn-sm" href="@Url.Page(null, "Resume", new { resumeId = r.ResumeId })"><icon name="download" />Download</a>
+                        </div>
+                    </li>
+                }
+            </ul>
+            @if (d.CanManage)
+            {
+                <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="note-form panel-note" data-single-submit>
+                    <div class="field"><label for="resumeFile">Upload @(d.Resumes.Count == 0 ? "a resume" : "a new version")</label><input type="file" class="form-control" id="resumeFile" name="file" accept=".pdf,.docx" required /></div>
+                    <button class="btn btn-light"><icon name="upload" />Upload</button>
+                </form>
+            }
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Activity</h2></div>
+            @if (d.CanManage)
+            {
+                <form method="post" asp-page-handler="Note" class="note-form" data-single-submit><div class="field"><label for="note">Note</label><textarea class="form-control" id="note" name="note" rows="2" maxlength="2000" required></textarea></div><button class="btn btn-light">Add note</button></form>
+            }
+            <partial name="_Timeline" model="@(new TimelineModel(d.Timeline, true))" />
+        </section>
+    </div>
+    <div>
+        <section class="panel">
+            <div class="panel-head"><h2>Profile</h2></div>
+            <dl class="facts">
+                <dt>Email</dt><dd>@Or(d.Email)</dd><dt>Mobile</dt><dd>@Or(d.Mobile)</dd>
+                <dt>Experience</dt><dd>@(d.TotalExperience is null ? "Not filled in" : $"{Money.Plain(d.TotalExperience)} years{(d.RelevantExperience is null ? "" : $", {Money.Plain(d.RelevantExperience)} relevant")}")</dd>
+                <dt>Skills</dt><dd>@if (d.Skills.Count == 0) { @:Not filled in
+                } else { <ul class="tag-list">@foreach (var s in d.Skills) { <li>@s</li> }</ul> }</dd>
+                <dt>Education</dt><dd>@Or(d.Education)</dd><dt>Qualifications</dt><dd>@Or(d.Qualification)</dd>
+                <dt>Location</dt><dd>@Or(d.CurrentLocation)@(d.PreferredLocation is null ? "" : $", prefers {d.PreferredLocation}")</dd>
+                @if (d.CanSeeCtc) { <dt>Current CTC</dt><dd>@(d.CurrentCtc is null ? "Not filled in" : Money.Format(d.CurrentCtc))</dd><dt>Expected CTC</dt><dd>@(d.ExpectedCtc is null ? "Not filled in" : Money.Format(d.ExpectedCtc))</dd> }
+                <dt>Notice period</dt><dd>@(d.NoticeDays is null ? "Not filled in" : $"{d.NoticeDays} days")</dd>
+                @if (d.AvailableFrom is not null) { <dt>Available from</dt><dd>@d.AvailableFrom.Value.ToString("dd MMM yyyy")</dd> }
+                <dt>Source</dt><dd>@d.SourceName@(d.SourceEmployeeName is null ? "" : $", {d.SourceEmployeeName}")</dd>
+                <dt>Added</dt><dd>@d.CreatedByName, @IndianTimeZone.Format(d.CreatedOn)</dd>
+            </dl>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Consent</h2><status kind="@(d.Consent is null ? "warning" : "success")" text="@(d.Consent is null ? "Missing" : "Given")" /></div>
+            <ul class="row-list">
+                @foreach (var c in d.Consents)
+                {
+                    <li><div><strong>@ConsentMethods.Labels[c.Method], @c.GivenOn.ToString("dd MMM yyyy")</strong><span>Privacy notice version @c.VersionNo · recorded by @c.RecordedByName</span>@if (c.WithdrawnOn is not null) { <span>Withdrawn @IndianTimeZone.Format(c.WithdrawnOn): @c.WithdrawnReason</span> }</div></li>
+                }
+            </ul>
+            @if (d.CanManage)
+            {
+                <p class="panel-note">
+                    @if (d.Consent is null) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "ConsentForm")" data-drawer-title="Record consent">Record consent</button> }
+                    else { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "WithdrawForm")" data-drawer-title="Record withdrawal of consent">Record withdrawal</button> }
+                </p>
+            }
+        </section>
+    </div>
+</div>

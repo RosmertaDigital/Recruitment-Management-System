@@ -1,0 +1,74 @@
+@page
+@model ApplicationsModel
+@{
+    ViewData["Title"] = "Applications";
+    var q = Model.Query;
+}
+<page-header title="Applications" subtitle="Candidates for the jobs you work on.">
+    <a class="btn btn-light" asp-page="/Applications/Board" asp-route-JobId="@q.JobId"><icon name="kanban" />Board</a>
+    @if (Model.CanAdd) { <a class="btn btn-primary" asp-page="/Candidates/Edit" asp-route-jobId="@q.JobId"><icon name="plus" />Add candidate</a> }
+</page-header>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@q.Search" placeholder="Search by name, number, email or mobile" aria-label="Search applications" /></div>
+        <select name="JobId" class="form-select" aria-label="Job"><option value="">All jobs</option>@foreach (var j in Model.Jobs) { <option value="@j.Id" selected="@(j.Id == q.JobId)">@j.Name</option> }</select>
+        <select name="Stage" class="form-select" aria-label="Stage"><option value="">In progress</option><option value="All" selected="@(q.Stage == "All")">All, with closed</option>@foreach (var s in ApplicationStatus.Pipeline) { <option value="@s" selected="@(s == q.Stage)">@ApplicationStatus.Display[s].Text</option> }</select>
+        <select name="RecruiterId" class="form-select" aria-label="Recruiter"><option value="">All recruiters</option>@foreach (var r in Model.Recruiters) { <option value="@r.Id" selected="@(r.Id == q.RecruiterId)">@r.Name</option> }</select>
+        <button class="btn btn-light">Search</button>
+        <details class="more-filters" open="@(q.ExtraFilters > 0 || q.Overdue)">
+            <summary><icon name="funnel" />More filters@(q.ExtraFilters > 0 ? $" ({q.ExtraFilters})" : "")</summary>
+            <div class="filter-grid">
+                <label>Requisition number<input class="form-control" name="Requisition" value="@q.Requisition" maxlength="40" /></label>
+                <label>Source<select name="SourceId" class="form-select"><option value="">All</option>@foreach (var s in Model.Sources) { <option value="@s.Id" selected="@(s.Id == q.SourceId)">@s.Name</option> }</select></label>
+                <label>Applied from<input class="form-control" type="date" name="AppliedFrom" value="@(q.AppliedFrom?.ToString("yyyy-MM-dd"))" /></label>
+                <label>Applied until<input class="form-control" type="date" name="AppliedTo" value="@(q.AppliedTo?.ToString("yyyy-MM-dd"))" /></label>
+                <label>Interview<select name="InterviewState" class="form-select"><option value="">Any</option>@foreach (var (key, text) in new[] { ("Upcoming", "Upcoming"), ("Feedback", "Feedback pending"), ("Completed", "Completed"), ("NoShow", "With a no-show") }) { <option value="@key" selected="@(key == q.InterviewState)">@text</option> }</select></label>
+                <label>Skill<input class="form-control" name="Skill" value="@q.Skill" maxlength="100" /></label>
+                <label>Experience, years<span class="range"><input class="form-control" name="MinExperience" value="@Money.Plain(q.MinExperience)" inputmode="decimal" placeholder="From" aria-label="Experience from" /><input class="form-control" name="MaxExperience" value="@Money.Plain(q.MaxExperience)" inputmode="decimal" placeholder="To" aria-label="Experience to" /></span></label>
+                <label>Notice period up to, days<input class="form-control" name="MaxNotice" value="@q.MaxNotice" inputmode="numeric" /></label>
+                @if (Model.CanSeeCtc)
+                {
+                    <label>Expected CTC, ₹ a year<span class="range"><input class="form-control" name="MinCtc" value="@Money.Plain(q.MinCtc)" inputmode="decimal" placeholder="From" aria-label="Expected CTC from" /><input class="form-control" name="MaxCtc" value="@Money.Plain(q.MaxCtc)" inputmode="decimal" placeholder="To" aria-label="Expected CTC to" /></span></label>
+                }
+                <label>Overdue<select name="Overdue" class="form-select"><option value="">Any</option><option value="true" selected="@q.Overdue">Only overdue</option></select></label>
+            </div>
+        </details>
+    </form>
+    @if (Model.Items.Total == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("list-checks", Model.IsFiltered ? "Nothing matches" : "No applications yet", Model.IsFiltered ? "Try fewer filters, or include closed applications." : "They appear here when candidates are added to a job."))" />
+    }
+    else
+    {
+        <form method="get" id="compareForm" action="@Url.Page("/Applications/Compare")"></form>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th sort="name" by="q">Candidate</th><th sort="job" by="q">Job</th><th sort="stage" by="q">Stage</th><th sort="experience" by="q" class="number">Experience</th>
+                        @if (Model.CanSeeCtc) { <th class="number">Expected CTC</th> }
+                        <th>Interviews</th><th sort="rating" by="q" class="number">Rating</th><th sort="applied" by="q">Applied</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Items.Items)
+                    {
+                        var (text, kind) = ApplicationStatus.Display[a.Pipeline];
+                        <tr>
+                            <td><div class="cell-main"><input type="checkbox" class="form-check-input" form="compareForm" name="ids" value="@a.ApplicationId" aria-label="Compare @a.FullName" /><div class="cell-stack"><a asp-page="/Applications/Details" asp-route-id="@a.ApplicationId"><strong>@a.FullName</strong></a><span class="nowrap">@a.ApplicationNo</span></div></div></td>
+                            <td><div class="cell-stack cell-wide"><span class="ink">@a.JobTitle</span><span class="nowrap">@a.JobNo</span></div></td>
+                            <td><div class="cell-stack"><status kind="@kind" text="@text" /><span>@(a.IsOverdue ? "Overdue, since " : "Since ")@IndianTimeZone.FromUtc(a.StatusOn).ToString("dd MMM")</span></div></td>
+                            <td class="number">@(a.TotalExperience is null ? "" : $"{Money.Plain(a.TotalExperience)} yrs")</td>
+                            @if (Model.CanSeeCtc) { <td class="number nowrap">@(a.ExpectedCtc is null ? "" : Money.Format(a.ExpectedCtc))</td> }
+                            <td>@if (a.RoundsTotal > 0) {<div class="cell-stack"><span class="ink nowrap">@a.RoundsDone of @a.RoundsTotal done</span>@if (a.NextInterview is not null) { <span>Next @IndianTimeZone.Format(a.NextInterview)</span> }</div>}</td>
+                            <td class="number">@a.AverageRating?.ToString("0.0")</td>
+                            <td><div class="cell-stack"><span class="ink nowrap">@IndianTimeZone.FromUtc(a.AppliedOn).ToString("dd MMM yyyy")</span><span>@(a.RecruiterName ?? "No recruiter")</span></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="panel-note"><button class="btn btn-light btn-sm" form="compareForm"><icon name="arrow-right-left" />Compare selected</button> Tick two to four candidates for the same job.</p>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

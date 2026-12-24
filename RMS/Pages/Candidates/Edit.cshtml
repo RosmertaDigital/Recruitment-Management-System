@@ -1,0 +1,83 @@
+@page "{id:int?}"
+@model CandidateEditModel
+@{
+    var isNew = Model.Form.CandidateId == 0;
+    ViewData["Title"] = isNew ? "Add candidate" : "Edit candidate";
+    var back = isNew ? Url.Page("/Candidates/Index", new { id = (int?)null }) : Url.Page("/Candidates/Details", new { id = Model.Form.CandidateId });
+}
+<a class="back-link" href="@back"><icon name="arrow-left" />@(isNew ? "Candidates" : "Candidate")</a>
+<page-header title="@ViewData["Title"]" subtitle="@(isNew ? "RMS checks whether the person is already known before saving." : "Contact details are shared by the group. Everything else belongs to this company.")" />
+<form method="post" class="form-page" enctype="multipart/form-data" data-single-submit data-warn-unsaved>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.CandidateId" /><input type="hidden" asp-for="Form.RowVersion" /><input type="hidden" asp-for="Form.ProfileVersion" />
+    @if (Model.Matches.Count > 0)
+    {
+        var here = Model.Matches.Where(m => m.IsHere).ToList();
+        var canUse = isNew && here.Count == 0;
+        <section class="panel choice-panel" role="alert">
+            <div class="panel-head"><div><h2>This person may already be registered</h2><p>Nothing is saved yet. Check, then choose how to continue.</p></div></div>
+            <ul class="row-list">
+                @foreach (var m in Model.Matches)
+                {
+                    <li>
+                        <div><strong>@(m.IsHere ? $"{m.FullName} ({m.CandidateNo})" : "Someone known to another group company")</strong><span>Same @m.MatchedText</span></div>
+                        @if (m.IsHere) { <a class="btn btn-light btn-sm" asp-page="/Candidates/Details" asp-route-id="@m.CandidateId" target="_blank" rel="noopener">Open in a new tab</a> }
+                    </li>
+                }
+            </ul>
+            <div class="panel-body">
+                @if (canUse) { <label class="choice"><input type="radio" class="form-check-input" name="Form.DuplicateChoice" value="Use" checked="@(Model.Form.DuplicateChoice != "Separate")" /><strong>It is the same person<span>Their name and contact details stay as the group already has them. This company gets its own profile.</span></strong></label> }
+                else { <p>If it is the same person, open the existing record and work there.</p> }
+                <label class="choice"><input type="radio" class="form-check-input" name="Form.DuplicateChoice" value="Separate" checked="@(!canUse || Model.Form.DuplicateChoice == "Separate")" /><strong>It is a different person<span>For example relatives who share a phone. Someone responsible for duplicates is asked to check.</span></strong></label>
+                <div data-show-when="Form.DuplicateChoice=Separate"><field asp-for="Form.SeparateReason" /></div>
+            </div>
+        </section>
+    }
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Person</h2><p>At least an email address or a mobile number is needed.</p></div>
+        <div class="form-grid"><field asp-for="Form.FullName" wide="true" autofocus="@isNew" /><field asp-for="Form.Email" /><field asp-for="Form.Mobile" hint="10 digits, or with a country code such as +971." /></div>
+    </section>
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Work and education</h2></div>
+        <div class="form-grid">
+            <field asp-for="Form.CurrentCompany" /><field asp-for="Form.CurrentDesignation" /><field asp-for="Form.TotalExperience" /><field asp-for="Form.RelevantExperience" />
+            <field asp-for="Form.Education" /><field asp-for="Form.Qualification" />
+            <field asp-for="Form.Skills" wide="true" hint="Separate with commas. New skills are added to the skill list." />
+        </div>
+    </section>
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Expectations</h2></div>
+        <div class="form-grid">
+            <field asp-for="Form.CurrentLocation" /><field asp-for="Form.PreferredLocation" />
+            @if (Model.Form.CanSeeCtc) { <field asp-for="Form.CurrentCtc" /><field asp-for="Form.ExpectedCtc" /> }
+            <field asp-for="Form.NoticeDays" /><field asp-for="Form.AvailableFrom" kind="date" />
+        </div>
+    </section>
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Source</h2></div>
+        <div class="form-grid">
+            <field asp-for="Form.SourceId" kind="select" items="@Model.Sources.Select(s => new SelectListItem(s.Name, s.Id.ToString()))" />
+            <div data-show-when="Form.SourceId=@Model.EmployeeSources">
+                <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Form.SourceEmployeeId", "Employee", Model.Form.SourceEmployeeId, Model.Form.SourceEmployeeLabel, "Who referred them, or who they are when they already work here.", Url.Page("/Candidates/Lookup", new { id = (int?)null }), true))" />
+                <input type="hidden" name="Form.SourceEmployeeLabel" value="@Model.Form.SourceEmployeeLabel" data-picker-label="Form.SourceEmployeeId" />
+            </div>
+        </div>
+    </section>
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Resume@(isNew ? ", consent and job" : "")</h2>@if (isNew) { <p>Consent is needed before interviews. You can also add these later.</p> }</div>
+        <div class="form-grid">
+            <div class="field field-wide">
+                <label for="File">Resume</label>
+                <input type="file" id="File" name="File" class="form-control" accept=".pdf,.docx" aria-describedby="File_hint" />
+                <div class="field-hint" id="File_hint">PDF or Word (.docx), up to 5 MB.@(isNew ? "" : " It becomes the newest version; earlier ones are kept.")@(Model.Matches.Count > 0 ? " Choose the file again if you had chosen one." : "")</div>
+                <div class="field-error">@Html.ValidationMessage("Form.File")</div>
+            </div>
+            @if (isNew)
+            {
+                <field asp-for="Form.ConsentMethod" kind="select" empty-text="Not yet" items="@ConsentMethods.Labels.Select(m => new SelectListItem(m.Value, m.Key))" /><field asp-for="Form.ConsentDate" kind="date" hint="Empty means today." />
+                <field asp-for="Form.JobId" kind="select" empty-text="No job for now" wide="true" items="@Model.Jobs.Select(j => new SelectListItem(j.Name, j.Id.ToString()))" hint="@(Model.Jobs.Count == 0 ? "No open job is assigned to you." : null)" />
+            }
+        </div>
+    </section>
+    <div class="form-actions"><button class="btn btn-primary"><icon name="save" />@(isNew ? "Add candidate" : "Save candidate")</button><a class="btn btn-light" href="@back">Cancel</a></div>
+</form>

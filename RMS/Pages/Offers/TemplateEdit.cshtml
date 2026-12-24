@@ -1,0 +1,28 @@
+@page "{id:int?}"
+@model LetterTemplateEditModel
+@{ var isNew = Model.Form.TemplateId == 0; ViewData["Title"] = isNew ? "Add letter template" : "Edit letter template"; }
+<a class="back-link" href="@Url.Page("/Offers/Templates", new { id = (int?)null })"><icon name="arrow-left" />Letter templates</a>
+<page-header title="@ViewData["Title"]" subtitle="@(isNew || Model.Form.CompanyId is not null ? "For the selected company." : "Shared by all companies.")" />
+<form method="post" class="form-page" data-single-submit data-warn-unsaved>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.RowVersion" /><input type="hidden" asp-for="Form.CompanyId" />
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Template</h2><p>Only active templates can be chosen for a letter.</p></div>
+        <div class="form-grid">
+            @if (isNew) { <field asp-for="Form.LetterType" kind="select" items="@LetterTypes.Names.Select(t => new SelectListItem(t.Value, t.Key))" /> }
+            else { <div class="field"><label>Letter</label><input type="hidden" asp-for="Form.LetterType" /><p class="ink">@LetterTypes.Names.GetValueOrDefault(Model.Form.LetterType ?? "")</p></div> }
+            <field asp-for="Form.TemplateName" />
+            <field asp-for="Form.SignatoryName" /><field asp-for="Form.SignatoryTitle" />
+            <field asp-for="Form.IsActive" kind="switch" wide="true" />
+        </div>
+    </section>
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Text</h2><p>Leave an empty line between paragraphs. Write a field exactly as shown, and it is filled in for each candidate.</p></div>
+        <div class="form-grid"><field asp-for="Form.Body" kind="textarea" rows="22" wide="true" /></div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Fields</h2></div>
+        <dl class="facts facts-wide">@foreach (var (name, help) in LetterText.Placeholders) { <dt><code>{{@name}}</code></dt><dd>@help</dd> }</dl>
+    </section>
+    <div class="form-actions"><button class="btn btn-primary"><icon name="save" />Save template</button><a class="btn btn-light" href="@Url.Page("/Offers/Templates", new { id = (int?)null })">Cancel</a></div>
+</form>

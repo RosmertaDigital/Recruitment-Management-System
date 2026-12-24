@@ -1,0 +1,44 @@
+@model ApplicationDetailsModel
+@{
+    var s = Model.Screening;
+    var outcomes = s.IsResume ? ScreeningRow.ResumeOutcomes : ScreeningRow.HrOutcomes;
+    var fits = new[] { "Yes", "Partly", "No" }.Select(f => new SelectListItem(f, f)).ToList();
+}
+<form method="post" asp-page="/Applications/Details" asp-page-handler="Screen" asp-route-id="@Model.Scope.ApplicationId" data-drawer-form data-drawer-heading="@(s.IsResume ? "Resume" : "HR") screening: @Model.Scope.FullName">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" name="Screening.Type" value="@s.Type" /><input type="hidden" name="Screening.RowVersion" value="@s.RowVersion" />
+    @if (s.IsResume)
+    {
+        <p>Does the resume fit the requirement?</p>
+        <div class="form-grid">
+            <field asp-for="Screening.EducationFit" kind="select" items="fits" /><field asp-for="Screening.ExperienceFit" kind="select" items="fits" />
+            <field asp-for="Screening.SkillsFit" kind="select" items="fits" /><field asp-for="Screening.IndustryFit" kind="select" items="fits" />
+            <field asp-for="Screening.NoticeFit" kind="select" items="fits" /><field asp-for="Screening.LocationFit" kind="select" items="fits" />
+            @if (s.CanSeeCtc) { <field asp-for="Screening.CtcFit" kind="select" items="fits" /> }
+            <field asp-for="Screening.RelevantExperience" />
+        </div>
+        <partial name="_Rating" model="@(new RatingModel("Screening.TechnicalRating", "Technical suitability", s.TechnicalRating, false))" />
+    }
+    else
+    {
+        <partial name="_Rating" model="@(new RatingModel("Screening.CommunicationRating", "Communication", s.CommunicationRating, false))" />
+        <field asp-for="Screening.CareerInterest" kind="textarea" rows="2" /><field asp-for="Screening.ChangeReason" kind="textarea" rows="2" />
+        <div class="form-grid">
+            <field asp-for="Screening.RelevantExperience" />
+            @if (s.CanSeeCtc) { <field asp-for="Screening.ExpectedCtc" /> }
+            <field asp-for="Screening.NoticeDays" /><field asp-for="Screening.AvailableFrom" kind="date" /><field asp-for="Screening.LocationPreference" />
+        </div>
+    }
+    <field asp-for="Screening.Outcome" kind="select" items="@outcomes.Select(o => new SelectListItem(o.Value.Text, o.Key))" />
+    <div class="field" data-show-when="Screening.Outcome=Rejected|NotInterested">
+        <label for="screeningReason">Reason<span class="required" aria-hidden="true">*</span></label>
+        <select class="form-select" id="screeningReason" name="Screening.ReasonId">
+            <option value="">Select</option>
+            <optgroup label="When rejected">@foreach (var r in Model.RejectReasons) { <option value="@r.Id" selected="@(r.Id == s.ReasonId)">@r.Name</option> }</optgroup>
+            @if (!s.IsResume) { <optgroup label="When not interested">@foreach (var r in Model.WithdrawReasons) { <option value="@r.Id" selected="@(r.Id == s.ReasonId)">@r.Name</option> }</optgroup> }
+        </select>
+        <div class="field-error">@Html.ValidationMessage("Screening.ReasonId")</div>
+    </div>
+    <field asp-for="Screening.Comments" kind="textarea" rows="3" />
+    <div class="drawer-actions"><button class="btn btn-primary">Save screening</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

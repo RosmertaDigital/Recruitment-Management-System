@@ -1,0 +1,31 @@
+@model RMS.Libraries.Approvals.ApprovalRound
+<ol class="timeline">
+    <li class="is-done">
+        <icon name="send" />
+        <div><strong>Submitted by @Model.SubmittedBy</strong><span>@IndianTimeZone.Format(Model.SubmittedOn)</span></div>
+    </li>
+    @foreach (var step in Model.Steps)
+    {
+        var (state, icon, text) = step.Status switch
+        {
+            "Approved" => ("done", "circle-check", "Approved"),
+            "Covered" => ("done", "circle-check", step.Comments ?? "Already approved"),
+            "Rejected" => ("stopped", "circle-x", "Rejected"),
+            "SentBack" => ("current", "undo-2", "Sent back"),
+            "Pending" => ("current", "clock", $"Waiting since {IndianTimeZone.Format(step.ActivatedOn)}"),
+            "Cancelled" => ("todo", "ban", "Not needed any more"),
+            _ => ("todo", "circle-dashed", "Not reached yet")
+        };
+        <li class="is-@state">
+            <icon name="@icon" />
+            <div>
+                <strong>@step.StepName: @(step.DecidedBy ?? step.Approver)</strong>
+                <span>@text@(step.DecidedOn is null ? "" : " on " + IndianTimeZone.Format(step.DecidedOn))</span>
+                @if (step.IsRequester && step.Status is "Approved" or "Covered" && step.IsRequester) { <span>The approver is also the person who asked for this.</span> }
+                @if (step.ReassignedFrom is not null) { <span>Moved from @step.ReassignedFrom</span> }
+                @if (step.EscalatedOn is not null && step.Status == "Pending") { <span class="text-warning-ink">Escalated @IndianTimeZone.Format(step.EscalatedOn)</span> }
+                @if (step.Comments is not null && step.Status != "Covered") { <blockquote>@step.Comments</blockquote> }
+            </div>
+        </li>
+    }
+</ol>

@@ -1,0 +1,10 @@
+@model ApplicationDetailsModel
+@{ var noShow = Model.Stop.Type == "NoShow"; }
+<form method="post" asp-page="/Applications/Details" asp-page-handler="Stop" asp-route-id="@Model.Scope.ApplicationId" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" name="Stop.InterviewId" value="@Model.Stop.InterviewId" /><input type="hidden" name="Stop.Type" value="@Model.Stop.Type" />
+    <p>@Model.ScheduleRound.RoundName, @Model.ScheduleRound.Live!.When. The round can be scheduled again afterwards.</p>
+    @if (noShow) { <field asp-for="Stop.AbsentParty" kind="select" required="true" items="@(new[] { new SelectListItem("The candidate", "Candidate"), new SelectListItem("An interviewer", "Interviewer") })" /> }
+    <field asp-for="Stop.Reason" kind="textarea" rows="3" />
+    <div class="drawer-actions"><button class="btn btn-@(noShow ? "primary" : "danger")">@(noShow ? "Record no-show" : "Cancel interview")</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Go back</button></div>
+</form>

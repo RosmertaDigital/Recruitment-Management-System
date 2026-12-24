@@ -1,0 +1,55 @@
+@page
+@model JobsModel
+@using RMS.Libraries.Jobs
+@{ ViewData["Title"] = "Job openings"; }
+<page-header title="Job openings" subtitle="@(Model.SeesAll ? "Jobs created from approved requisitions." : "Jobs assigned to you.")">
+    @if (Model.CanManage) { <a class="btn btn-light" asp-page="/Requisitions/Index" asp-route-State="Approved"><icon name="clipboard-list" />Approved requisitions</a> }
+</page-header>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by job, title or requisition" aria-label="Search jobs" /></div>
+        <select name="State" class="form-select" aria-label="Status">
+            <option value="">All statuses</option>
+            @foreach (var (key, value) in JobStatus.Display) { <option value="@key" selected="@(key == Model.Query.State)">@value.Text</option> }
+        </select>
+        <button class="btn btn-light">Search</button>
+    </form>
+    @if (Model.Items.Total == 0)
+    {
+        var filtered = Model.Query.Search is not null || Model.Query.State is not null;
+        <partial name="_Empty" model="@(new EmptyModel("briefcase", filtered ? "No jobs match" : "No jobs yet", filtered ? "Try fewer filters." : Model.CanManage ? "Open an approved requisition and choose Create job." : "They appear here when HR assigns you to one."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th sort="title" by="Model.Query">Job</th>
+                        <th sort="department" by="Model.Query">Department</th>
+                        <th>Recruiters</th>
+                        <th class="number">Vacancies</th>
+                        <th class="number">Open</th>
+                        <th class="number">Offer accepted</th>
+                        <th class="number">Joined</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var j in Model.Items.Items)
+                    {
+                        var (text, kind) = JobStatus.Display[j.Status];
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="/Jobs/Details" asp-route-id="@j.JobId"><strong>@j.JobTitle</strong></a><span>@j.JobNo@(j.IsInternal ? " · Internal opening" : "")</span></div></td>
+                            <td><div class="cell-stack"><span class="ink">@j.DepartmentName</span>@if (j.LocationName is not null) { <span>@j.LocationName</span> }</div></td>
+                            <td>@if (j.Recruiters is not null) { @j.Recruiters } else { <span class="muted">Not assigned</span> }</td>
+                            <td class="number">@j.Approved</td><td class="number"><strong>@j.Open</strong></td><td class="number">@j.Reserved</td><td class="number">@j.Filled</td>
+                            <td><status kind="@kind" text="@text" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

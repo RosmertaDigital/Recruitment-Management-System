@@ -1,0 +1,85 @@
+@page "{id:int}"
+@model OfferDetailsModel
+@{
+    var d = Model.Detail;
+    var s = d.Scope;
+    ViewData["Title"] = $"Letters of {s.FullName}";
+    var newest = d.Letters.FirstOrDefault(l => l.IsLive);
+    var next = newest?.Status switch
+    {
+        _ when !d.IsOpen => ("Nothing can be changed", $"The application is now: {ApplicationStatus.Display[s.Status].Text.ToLowerInvariant()}."),
+        LetterStatus.PendingApproval => ($"The {newest.TypeName} is waiting for authorization", $"Next to decide: {newest.Approvals.FirstOrDefault()?.PendingWith}."),
+        LetterStatus.Released => ("Waiting for the candidate", $"An answer is expected by {newest.Current.ValidUntil:dd MMM yyyy}. HR records it here."),
+        LetterStatus.Expired => ("The letter expired without an answer", "Record an answer that was given in time, extend it with a new version, or withdraw it."),
+        LetterStatus.Accepted when newest.LetterType == LetterTypes.Offer => ("The candidate accepted", $"Joining on {newest.Current.JoiningDate:dd MMM yyyy}."),
+        _ when d.Waiting is not null => ("Not possible yet", d.Waiting),
+        LetterStatus.Draft => ("Check the draft", "Open the letter, then send it for approval."),
+        LetterStatus.Approved => ("Release the letter", "It is authorized. Release it, then send the file to the candidate."),
+        LetterStatus.Negotiation => ("The candidate wants to negotiate", "Agree on the salary, revise it if needed, then prepare a new version."),
+        LetterStatus.Accepted => ("Prepare the offer letter", "The candidate accepted the LOI, and one vacancy is reserved."),
+        _ => ("Prepare the LOI", "Salary and hire are approved.")
+    };
+}
+@if (s.CanSeeOffers) { <a class="back-link" asp-page="/Offers/Index"><icon name="arrow-left" />Offers and LOI</a> }
+else { <a class="back-link" asp-page="/Approvals/Index"><icon name="arrow-left" />My approvals</a> }
+<page-header title="@s.FullName" subtitle="@($"Letters · {s.JobTitle} · {s.ApplicationNo}")">
+    @if (s.CanRead) { <a class="btn btn-light" asp-page="/Applications/Details" asp-route-id="@s.ApplicationId">Application</a> }
+    @if (s.CanSeeSalary) { <a class="btn btn-light" asp-page="/Compensation/Details" asp-route-id="@s.ApplicationId">Salary</a> }
+    @if (d.NextType is { } type) { <button type="button" class="btn btn-primary" data-drawer="@Url.Page(null, "LetterForm", new { letterId = 0 })" data-drawer-title="Prepare @LetterTypes.Names[type]"><icon name="file-text" />Prepare @(type == LetterTypes.Loi ? "LOI" : "offer letter")</button> }
+</page-header>
+@foreach (var l in d.Letters.Where(l => l.TaskId is not null)) { <partial name="_DecisionPanel" model="@(new DecisionPanelModel(l.TaskId!.Value, $"{l.TypeName} {l.LetterNo}", "This letter ends. HR has to prepare a new one."))" /> }
+<section class="panel next-step"><icon name="info" /><div><strong>@next.Item1</strong>@next.Item2</div></section>
+@if (d.Letters.Count == 0) { <section class="panel"><partial name="_Empty" model="@(new EmptyModel("file-text", "No letters yet", "The LOI comes first. The offer letter follows when the candidate accepts it."))" /></section> }
+@foreach (var l in d.Letters)
+{
+    var v = l.Current;
+    var (text, kind) = LetterStatus.Display[l.Status];
+    <section class="panel">
+        <div class="panel-head"><div><h2>@l.TypeName @l.LetterNo</h2><p>Version @l.VersionNo, @IndianTimeZone.Format(l.StatusOn)</p></div><status kind="@kind" text="@text" /></div>
+        <div class="split">
+            <div>
+                <dl class="facts">
+                    <dt>Letter</dt><dd><button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "Preview", new { fileId = v.FileId })" data-drawer-title="@l.TypeName" data-drawer-size="wide"><icon name="eye" />Open letter</button></dd>
+                    <dt>CTC</dt><dd>@Money.Format(v.ProposedCtc) a year, salary revision @v.RevisionNo</dd>
+                    <dt>Joining date</dt><dd>@v.JoiningDate.ToString("dd MMM yyyy")</dd><dt>Answer by</dt><dd>@v.ValidUntil.ToString("dd MMM yyyy")</dd>
+                    <dt>Prepared</dt><dd>@(v.Source == "Generated" ? $"From the template {v.TemplateName}" : "Uploaded file"), by @v.CreatedByName</dd>
+                    @if (v.ReleasedOn is not null) { <dt>Released</dt><dd>@v.ReleasedByName, @IndianTimeZone.Format(v.ReleasedOn)</dd> }
+                    @if (v.Response is not null) { <dt>Answer</dt><dd>@LetterStatus.Display[v.Response].Text on @v.RespondedOn?.ToString("dd MMM yyyy")@(v.ResponseNote is null ? "" : $": {v.ResponseNote}")</dd> }
+                    @if (v.SignedFileId is not null) { <dt>Signed copy</dt><dd><button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "Preview", new { fileId = v.SignedFileId })" data-drawer-title="Signed copy" data-drawer-size="wide"><icon name="eye" />Open signed copy</button></dd> }
+                    @if (l.StatusReason is not null) { <dt>Reason</dt><dd>@l.StatusReason</dd> }
+                </dl>
+                @if (d.CanAct && l.IsLive)
+                {
+                    <div class="panel-note round-actions">
+                        @if (l.Status is LetterStatus.Draft or LetterStatus.Approved && d.Waiting is null)
+                        {
+                            var isDraft = l.Status == LetterStatus.Draft;
+                            <form method="post" asp-page-handler="@(isDraft ? "Submit" : "Release")" data-confirm="@(isDraft ? "The letter cannot be changed while it waits for approval." : "You then send the file to the candidate yourself. RMS does not send e-mail yet.")" data-confirm-title="@(isDraft ? "Send for approval?" : "Release the letter?")" data-confirm-button="@(isDraft ? "Send" : "Release")"><input type="hidden" name="Act.LetterId" value="@l.LetterId" /><input type="hidden" name="Act.RowVersion" value="@l.RowVersion" /><button class="btn btn-primary btn-sm">@(isDraft ? "Send for approval" : "Release")</button></form>
+                        }
+                        @if (LetterStatus.CanAnswer(l.Status)) { <button type="button" class="btn btn-@(l.Status == LetterStatus.Released ? "primary" : "light") btn-sm" data-drawer="@Url.Page(null, "AnswerForm", new { letterId = l.LetterId })" data-drawer-title="Record the answer">Record answer</button> }
+                        @if (LetterStatus.CanRevise(l.Status) && d.Waiting is null) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "LetterForm", new { letterId = l.LetterId })" data-drawer-title="New version of @l.LetterNo">New version</button> }
+                        <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "WithdrawForm", new { letterId = l.LetterId })" data-drawer-title="Withdraw @l.LetterNo">Withdraw</button>
+                    </div>
+                }
+            </div>
+            <div>
+                @if (l.Approvals.Count == 0) { <p class="panel-body muted">Not sent for approval yet.</p> }
+                else
+                {
+                    <partial name="_ApprovalTimeline" model="l.Approvals[0]" />
+                    @foreach (var round in l.Approvals.Skip(1)) { <details class="earlier-round"><summary>Earlier approval, submitted @IndianTimeZone.Format(round.SubmittedOn)</summary><partial name="_ApprovalTimeline" model="round" /></details> }
+                }
+            </div>
+        </div>
+        @foreach (var old in l.Versions.Where(x => x != v))
+        {
+            <details class="earlier-round">
+                <summary>Version @old.VersionNo: @Money.Format(old.ProposedCtc)@(old.Response is null ? "" : $", {LetterStatus.Display[old.Response].Text.ToLowerInvariant()}")</summary>
+                <p>By @old.CreatedByName, @IndianTimeZone.Format(old.CreatedOn). Answer by @old.ValidUntil.ToString("dd MMM yyyy").@(old.ReleasedOn is null ? " Never released." : $" Released {IndianTimeZone.Format(old.ReleasedOn)}.")@(old.ResponseNote is null ? "" : $" The candidate said: {old.ResponseNote}")</p>
+                <p><button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "Preview", new { fileId = old.FileId })" data-drawer-title="Version @old.VersionNo" data-drawer-size="wide"><icon name="eye" />Open letter</button></p>
+            </details>
+        }
+        @if (v.ChangeNote is not null) { <p class="panel-note">What changed in version @v.VersionNo: @v.ChangeNote</p> }
+    </section>
+}
+@if (d.Activity.Count > 0) { <partial name="_History" model="d.Activity" /> }

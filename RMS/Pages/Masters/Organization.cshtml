@@ -1,0 +1,66 @@
+@page "/Masters/{slug:regex(^(business-units|cost-centres|departments|designations|grades|locations|employment-types|job-descriptions|recruitment-sources|skills|closing-reasons|evaluation-criteria|document-types|salary-components|verification-checks|joining-tasks|cost-types)$)}"
+@model OrganizationModel
+@{
+    var master = Model.Master;
+    ViewData["Title"] = master.Plural;
+    var listFields = master.Fields.Where(f => f.Type != MasterFieldType.LongText).ToArray();
+}
+<page-header title="@master.Plural" subtitle="@master.Summary">
+    @if (Model.CanAdd)
+    {
+        <button type="button" class="btn btn-primary" data-drawer="@Url.Page(null, "Form")" data-drawer-title="Add @master.Singular.ToLowerInvariant()"><icon name="plus" />Add @master.Singular.ToLowerInvariant()</button>
+    }
+</page-header>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by name or code" aria-label="Search @master.Plural.ToLowerInvariant()" /></div>
+        <select name="Status" class="form-select" aria-label="Status" asp-for="Query.Status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option></select>
+        <button class="btn btn-light">Search</button>
+    </form>
+    @if (Model.Items.Total == 0)
+    {
+        var isFiltered = Model.Query.Search is not null || Model.Query.Status != "active";
+        <partial name="_Empty" model="@(new EmptyModel(master.Icon, isFiltered ? "Nothing matches" : $"No {master.Plural.ToLowerInvariant()} yet", isFiltered ? "Try a different search or status." : Model.CanAdd ? $"Add the first one to use it for {Model.Current.Company!.CompanyCode}." : "They will appear here once an administrator adds them."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th sort="name" by="Model.Query" default="true">Name</th>
+                        <th sort="code" by="Model.Query">Code</th>
+                        @foreach (var field in listFields) { <th>@field.Label</th> }
+                        @if (master.AllowsShared) { <th>Used by</th> }
+                        <th sort="usage" by="Model.Query" class="number">@master.UsageLabel</th>
+                        <th>Status</th>
+                        <th><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><strong>@item.Name</strong></td>
+                            <td>@item.Code</td>
+                            @foreach (var field in listFields)
+                            {
+                                <td>@if (item.Display[field.Column] is { } text) { @text } else { <span class="muted">Not set</span> }</td>
+                            }
+                            @if (master.AllowsShared) { <td>@(item.CompanyId is null ? "All companies" : Model.Current.Company!.CompanyCode + " only")</td> }
+                            <td class="number">@item.UsageCount</td>
+                            <td><status active="item.IsActive" /></td>
+                            <td class="actions">
+                                @if (Model.CanEdit(item))
+                                {
+                                    <button type="button" class="icon-button" data-drawer="@Url.Page(null, "Form", new { id = item.Id })" data-drawer-title="Edit @master.Singular.ToLowerInvariant()" aria-label="Edit @item.Name"><icon name="pencil" /></button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

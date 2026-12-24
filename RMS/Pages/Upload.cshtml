@@ -1,0 +1,39 @@
+@page "/Upload/{token}"
+@model UploadModel
+@{
+    ViewData["Title"] = "Upload your documents";
+    Layout = "_AccountLayout";
+    ViewData["Wide"] = true;
+    ViewData["Foot"] = UploadModel.Foot;
+    ViewData["PanelTitle"] = UploadModel.PanelTitle;
+    ViewData["PanelText"] = UploadModel.PanelText;
+}
+@if (Model.Portal is not { } p)
+{
+    <h1>This link does not work</h1>
+    <p class="account-lead">It has expired or was replaced by a newer one. Ask your recruiter for a new link.</p>
+}
+else
+{
+    <h1>Hello @p.FirstName</h1>
+    <p class="account-lead">@p.CompanyName asks you for these documents for the position @p.JobTitle. You can use this page until @IndianTimeZone.Format(p.ExpiresOn).</p>
+    <p class="muted">Upload PDF, JPG or PNG files of up to 5 MB, at most @DocumentService.MaxFiles for each document. For your protection, uploaded files cannot be opened here again.</p>
+    @foreach (var d in p.Documents)
+    {
+        var (text, kind) = d.Status switch { DocumentStatus.Uploaded => ("Received", "info"), DocumentStatus.Verified => ("Accepted", "success"), DocumentStatus.Rejected => ("Please upload again", "danger"), _ => (d.IsRequired ? "Needed" : "Optional", d.IsRequired ? "warning" : "neutral") };
+        <section class="upload-item">
+            <div class="round-head"><h2>@d.TypeName</h2><status kind="@kind" text="@text" /></div>
+            @if (d.Instructions is not null) { <p>@d.Instructions</p> }
+            @if (d.Note is not null && d.Status != DocumentStatus.Uploaded) { <p><strong>Note from HR:</strong> @d.Note</p> }
+            @if (d.TakesUploads)
+            {
+                <form method="post" enctype="multipart/form-data" data-single-submit>
+                    <input type="hidden" name="documentId" value="@d.ApplicationDocumentId" />
+                    <input class="form-control" type="file" name="files" multiple required accept=".pdf,.jpg,.jpeg,.png" aria-label="Files for @d.TypeName" />
+                    <button class="btn btn-@(d.Status == DocumentStatus.Uploaded ? "light" : "primary")"><icon name="upload" />@(d.Status == DocumentStatus.Uploaded ? "Replace" : "Upload")</button>
+                </form>
+            }
+        </section>
+    }
+    @if (p.NoticeText is not null) { <details class="notice"><summary>How we use your personal data</summary><div class="long-text">@p.NoticeText</div></details> }
+}

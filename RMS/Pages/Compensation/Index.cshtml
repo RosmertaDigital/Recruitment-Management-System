@@ -1,0 +1,28 @@
+@page
+@model CompensationModel
+@{ ViewData["Title"] = "Salary proposals"; }
+<page-header title="Salary proposals" subtitle="Proposed salaries and the approval of each hire."></page-header>
+<section class="panel">
+    <partial name="_SelectionToolbar" model="Model.Toolbar" />
+    @if (Model.Items.Total == 0) { <partial name="_Empty" model="Model.Empty" /> }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Candidate</th><th>Job</th><th class="number">Budget</th><th class="number">Proposed CTC</th><th>Salary</th><th>Hire</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="/Compensation/Details" asp-route-id="@a.ApplicationId"><strong>@a.FullName</strong></a><span class="nowrap">@a.ApplicationNo</span></div></td><td><div class="cell-stack cell-wide"><span class="ink">@a.JobTitle</span><span>@a.DepartmentName</span></div></td>
+                            <td class="number nowrap">@Money.Format(a.BudgetCtc)</td><td class="number nowrap">@(a.ProposedCtc is null ? "" : Money.Format(a.ProposedCtc))</td>
+                            <td>@if (a.Salary is null) { <status kind="neutral" text="Not proposed" /> } else { var (text, kind) = ProposalStatus.Display[a.Salary]; <status kind="@kind" text="@text" /> }</td>
+                            <td>@if (a.Hiring is null) { <status kind="neutral" text="Not sent" /> } else { var (text, kind) = ProposalStatus.Display[a.Hiring]; <status kind="@kind" text="@text" /> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

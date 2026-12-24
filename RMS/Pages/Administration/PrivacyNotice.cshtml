@@ -1,0 +1,26 @@
+@page
+@model PrivacyNoticeModel
+@{ ViewData["Title"] = "Privacy notice"; }
+<page-header title="Privacy notice" subtitle="What candidates agree to. Every consent keeps the version it was given for." />
+@if (Model.CanPublish)
+{
+    <form method="post" data-single-submit data-warn-unsaved data-confirm="Consents recorded from now on refer to this text. Earlier consents keep their version." data-confirm-title="Publish a new version?" data-confirm-button="Publish">
+        <section class="panel">
+            <div class="panel-head"><div><h2>New version</h2><p>Have the text approved by Legal before you publish it.</p></div></div>
+            <div class="panel-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                <div class="field"><label for="noticeText">Text</label><textarea class="form-control" id="noticeText" name="Form.Text" rows="12" maxlength="20000">@Model.Text</textarea><div class="field-error">@Html.ValidationMessage("Form.Text")</div></div>
+                <button class="btn btn-primary">Publish new version</button>
+            </div>
+        </section>
+    </form>
+}
+@foreach (var n in Model.Items)
+{
+    <section class="panel">
+        <details class="history" open="@(n == Model.Items[0] && !Model.CanPublish)">
+            <summary><h2>Version @n.VersionNo</h2><span class="muted">@IndianTimeZone.Format(n.PublishedOn)@(n.PublishedByName is null ? "" : $", {n.PublishedByName}") · @n.Consents consent@(n.Consents == 1 ? "" : "s")<icon name="chevron-down" /></span></summary>
+            <div class="panel-body long-text">@n.NoticeText</div>
+        </details>
+    </section>
+}

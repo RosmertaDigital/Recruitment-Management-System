@@ -1,0 +1,20 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_AccountLayout";
+}
+<h1>Sign in to RMS</h1>
+<p class="account-lead">Use the user name from your RMS administrator.</p>
+<form method="post" data-single-submit>
+    @if (Model.Failed)
+    {
+        <div class="alert alert-danger" role="alert"><icon name="circle-alert" /><span>The user name or password is not correct. After @Model.MaxAttempts failed attempts, an account is locked for @Model.LockoutMinutes minutes.</span></div>
+    }
+    <input type="hidden" asp-for="ReturnUrl" />
+    <field asp-for="Input.UserName" autocomplete="username" autofocus="@(!Model.Failed)" />
+    <field asp-for="Input.Password" kind="password" autocomplete="current-password" autofocus="@Model.Failed" />
+    <p class="caps-lock" role="status" data-caps-lock></p>
+    <button class="btn btn-primary w-100">Sign in</button>
+</form>
+<p class="account-help"><strong>Forgot your password?</strong> Ask your RMS administrator to reset it.</p>

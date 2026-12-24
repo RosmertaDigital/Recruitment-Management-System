@@ -1,0 +1,6 @@
+@model VerificationDetailsModel
+<form method="post" asp-page-handler="Check" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="field"><label for="checkId">Check<span class="required" aria-hidden="true">*</span></label><select class="form-select" id="checkId" name="Form.CheckId"><option value="">Select</option>@foreach (var o in Model.Options) { <option value="@o.Id">@o.Name</option> }</select>@if (Model.Options.Count == 0) { <div class="field-hint">Every check is already added.</div> }<div class="field-error">@Html.ValidationMessage("Form.CheckId")</div></div>
+    <div class="drawer-actions"><button class="btn btn-primary">Add check</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

@@ -1,1 +1,57 @@
-# -Recruitment-Management-System
+# Rosmerta RMS
+
+Recruitment Management System for Rosmerta Group: manpower requisition through to joining, with an in-house applicant tracking system. Server-rendered ASP.NET Core 10 Razor Pages, PostgreSQL, Dapper.
+
+**Status: all five phases are built and ready for user acceptance testing.** Not yet in production: some business and legal decisions are open, and the installation has not been tried on a Windows Server. See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md).
+
+## Run it on a development machine
+
+Needs the .NET 10 SDK or later, and the PostgreSQL Windows binaries extracted to `.local\postgres` (so that `.local\postgres\bin\postgres.exe` exists).
+
+```powershell
+.\tools\dev-database.ps1 start
+dotnet run --project RMS -- --migrate
+dotnet run --project RMS -- --seed-demo
+dotnet run --project RMS -- --create-admin admin admin@example.com "Demo Administrator"
+dotnet run --project RMS --launch-profile http
+```
+
+Open http://localhost:5240. `--create-admin` prints a temporary password once; it must be changed at first sign-in. `--seed-demo` adds fictional records and is refused outside Development. Run it once, on a new database. To try approvals, the demo employees need logins: add them under Users and choose the employee.
+
+To use another PostgreSQL server, skip the first command and put a connection string in `RMS\appsettings.Development.Local.json` (ignored by Git):
+
+```json
+{ "ConnectionStrings": { "PrimaryDatabase": "Host=...;Port=5432;Database=rms_dev;Username=...;Password=..." } }
+```
+
+## Test
+
+```powershell
+dotnet test RMS.sln
+```
+
+Tests need PostgreSQL running. They create and drop their own databases and never touch `rms_dev`. They also create a role without login, `rms_test_app`, which has the database rights of the website.
+
+## Publish
+
+```powershell
+.\tools\publish.ps1
+```
+
+Writes the files for the server to `artifacts\rms`. The steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Projects
+
+| Project | Purpose |
+|---|---|
+| `RMS` | Razor Pages, tag helpers, CSS and JavaScript, authentication, host setup |
+| `RMS.Libraries` | One folder per feature: models and a service holding the rules and SQL |
+| `RMS.Dapper` | Connection, query and transaction helper, migration runner |
+| `RMS.Tests` | Tests that run the real application against a real PostgreSQL |
+| `DatabaseScripts` | Schema changes, applied in file name order |
+
+## Documents
+
+Start with [CLAUDE.md](CLAUDE.md) for the working rules and [docs/PENDING_REQUIREMENTS.md](docs/PENDING_REQUIREMENTS.md) for decisions the business still owes.
+
+[Overview](docs/PROJECT_OVERVIEW.md) · [Requirements](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE_DESIGN.md) · [Approval matrix](docs/APPROVAL_MATRIX.md) · [Workflow transitions](docs/WORKFLOW_TRANSITIONS.md) · [UI design system](docs/UI_DESIGN_SYSTEM.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · [Traceability](docs/TRACEABILITY.md) · [UAT](docs/UAT.md) · [User guide](docs/USER_GUIDE.md)

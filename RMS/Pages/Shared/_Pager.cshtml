@@ -1,0 +1,21 @@
+@model PagerModel
+@if (Model.Total > 0)
+{
+    <nav class="pager" aria-label="Pages">
+        <span>@Model.From&ndash;@Model.To of @Model.Total.ToString("N0")</span>
+        @if (Model.PageCount > 1)
+        {
+            <div class="pager-buttons">
+                @if (Model.PageNumber > 1)
+                {
+                    <a class="btn btn-light btn-sm" rel="prev" href="@Context.Request.With(("PageNumber", Model.PageNumber - 1))"><icon name="chevron-left" />Previous</a>
+                }
+                <span>Page @Model.PageNumber of @Model.PageCount</span>
+                @if (Model.PageNumber < Model.PageCount)
+                {
+                    <a class="btn btn-light btn-sm" rel="next" href="@Context.Request.With(("PageNumber", Model.PageNumber + 1))">Next<icon name="chevron-right" /></a>
+                }
+            </div>
+        }
+    </nav>
+}

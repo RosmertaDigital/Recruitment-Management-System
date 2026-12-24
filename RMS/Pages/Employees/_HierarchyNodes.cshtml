@@ -1,0 +1,18 @@
+@model HierarchyModel
+<ul class="tree">
+    @foreach (var node in Model.Nodes)
+    {
+        <li>
+            <div class="tree-node">
+                @if (node.ReportCount > 0)
+                {
+                    <button type="button" class="tree-toggle" data-tree="@Url.Page("/Employees/Hierarchy", "Reports", new { managerId = node.EmployeeId })" aria-expanded="false" aria-label="Show people reporting to @node.EmployeeName"><icon name="chevron-right" /></button>
+                }
+                else { <span class="tree-leaf"></span> }
+                <span class="avatar avatar-soft">@(string.Concat(node.EmployeeName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])))</span>
+                <div class="cell-stack"><strong>@node.EmployeeName</strong><span>@node.DesignationName &middot; @node.DepartmentName</span></div>
+                @if (node.ReportCount > 0) { <span class="count">@node.ReportCount @(node.ReportCount == 1 ? "report" : "reports")</span> }
+            </div>
+        </li>
+    }
+</ul>

@@ -1,0 +1,70 @@
+@page "{id:int}"
+@model JobDetailsModel
+@using RMS.Libraries.Jobs
+@{
+    var d = Model.Detail;
+    ViewData["Title"] = d.JobNo;
+    var (statusText, statusKind) = JobStatus.Display[d.Status];
+}
+<a class="back-link" asp-page="/Jobs/Index"><icon name="arrow-left" />Job openings</a>
+<page-header title="@d.JobTitle" subtitle="@($"{d.JobNo} · {d.DepartmentName} · {d.CompanyName}")">
+    @if (Model.Current.Can(Permissions.ApplicationsView) || Model.Current.Can(Permissions.JobsRecruit)) { <a class="btn btn-light" asp-page="/Applications/Index" asp-route-JobId="@d.JobId"><icon name="list-checks" />Applications</a> }
+    @if (d.Status == JobStatus.Open && Model.Current.Can(Permissions.CandidatesManage)) { <a class="btn btn-light" asp-page="/Candidates/Edit" asp-route-id="" asp-route-jobId="@d.JobId"><icon name="user-plus" />Add candidate</a> }
+    @if (d.CanManage)
+    {
+        @if (JobStatus.CanMove(d.Status, JobStatus.Open) && !JobStatus.NeedsReason(d.Status, JobStatus.Open) && d.Missing.Count == 0)
+        {
+            <form method="post" asp-page-handler="Status" data-single-submit><input type="hidden" name="Form.To" value="Open" /><button class="btn btn-primary"><icon name="play" />@(d.Status == JobStatus.OnHold ? "Resume job" : "Open job")</button></form>
+        }
+        @if (d.CanEdit) { <a class="btn btn-light" asp-page="/Jobs/Edit" asp-route-id="@d.JobId"><icon name="pencil" />Edit</a> }
+        @foreach (var (to, icon, text) in new[] { ("Open", "rotate-ccw", "Reopen job"), ("OnHold", "pause", "Put on hold"), ("Closed", "archive", "Close job"), ("Cancelled", "ban", "Cancel job") })
+        {
+            if (!JobStatus.CanMove(d.Status, to) || !JobStatus.NeedsReason(d.Status, to) || (to == "Open" && d.Missing.Count > 0)) { continue; }
+            <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "StatusForm", new { to })" data-drawer-title="@text"><icon name="@icon" />@text</button>
+        }
+    }
+</page-header>
+<partial name="_Stages" model="Model.Stages" />
+
+@if (Model.Notes.Count > 0)
+{
+    <section class="panel next-step">
+        <icon name="info" />
+        <div><strong>@Model.NoteTitle</strong><ul>@foreach (var note in Model.Notes) { <li>@note</li> }</ul></div>
+    </section>
+}
+<section class="panel">
+    <div class="panel-head"><h2>Vacancies</h2>@if (d.CanOpenRequisition) { <a asp-page="/Requisitions/Details" asp-route-id="@d.RequisitionId">@d.RequisitionNo</a> } else { <span class="muted">@d.RequisitionNo</span> }</div>
+    <partial name="_VacancyCounts" model="d.Counts" />
+</section>
+<div class="split">
+    <section class="panel">
+        <div class="panel-head"><h2>Job</h2><status kind="@statusKind" text="@statusText" /></div>
+        <dl class="facts">
+            @if (d.StatusReason is not null) { <dt>Reason</dt><dd>@d.StatusReason</dd> }
+            <dt>Opened</dt><dd>@(d.OpenedOn is null ? "Not yet" : IndianTimeZone.Format(d.OpenedOn))</dd>
+            <dt>Designation</dt><dd>@d.DesignationName</dd>
+            <dt>Location</dt><dd>@(d.LocationName ?? "Not set")</dd>
+            <dt>Employment type</dt><dd>@(d.EmploymentTypeName ?? "Not set")</dd>
+            <dt>Hiring manager</dt><dd>@d.RequesterName</dd>
+            <dt>Experience</dt><dd>@RequisitionDetailsModel.FormatExperience(d.MinExperience, d.MaxExperience)</dd>
+            @if (d.CanSeeSalary) { <dt>Salary range</dt><dd>@(d.MinSalary is null && d.MaxSalary is null ? "Not set" : d.MinSalary is null ? "Up to " + Money.Format(d.MaxSalary) : d.MaxSalary is null ? "From " + Money.Format(d.MinSalary) : Money.Format(d.MinSalary) + " to " + Money.Format(d.MaxSalary))</dd> }
+            <dt>Internal opening</dt><dd>@(d.IsInternal ? "Shown to employees while open" : "No")</dd>
+        </dl>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Recruiting</h2></div>
+        <dl class="facts">
+            <dt>Recruiters</dt><dd>@(d.Recruiters.Count == 0 ? "Not assigned" : string.Join(", ", d.Recruiters.Select(r => r.IsActive ? r.Name : $"{r.Name} (inactive)")))</dd>
+            <dt>Sources</dt><dd>@(d.Sources.Count == 0 ? "None chosen" : string.Join(", ", d.Sources.Select(s => s.Name)))</dd>
+            <dt>Qualification</dt><dd>@d.Qualification</dd>
+            <dt>Skills</dt><dd>@d.Skills</dd>
+            @if (d.JdFileId is not null) { <dt>Attached file</dt><dd><a class="attached" href="@Url.Page(null, "File")"><icon name="file-text" />@d.JdFileName</a></dd> }
+        </dl>
+    </section>
+</div>
+@if (d.JobDescription is not null)
+{
+    <section class="panel"><div class="panel-head"><h2>Job description</h2></div><div class="long-text panel-body">@d.JobDescription</div></section>
+}
+<partial name="_History" model="d.History" />

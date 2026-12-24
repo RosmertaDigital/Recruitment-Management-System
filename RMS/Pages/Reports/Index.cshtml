@@ -1,0 +1,36 @@
+@page
+@model ReportsModel
+@{
+    ViewData["Title"] = "Reports and MIS";
+    var o = Model.Overview;
+    string Share(int part, int whole) => whole == 0 ? "None yet" : $"{100m * part / whole:0.#}%";
+}
+<page-header title="Reports and MIS" subtitle="@Model.CompanyNames" />
+<section class="panel"><partial name="_ReportFilter" model="@(new ReportFilterModel(Model.Query, Model.Departments, true, "From", Model.HasMore))" /></section>
+@if (o is null) { <section class="panel next-step"><icon name="triangle-alert" /><div><strong>The period ends before it starts</strong>Change one of the dates.</div></section> }
+else
+{
+    <div class="tiles">
+        <a class="tile" href="@Model.Link("ageing")"><span class="tile-label"><icon name="users" />Open vacancies now</span><strong>@o.OpenVacancies.ToString("N0")</strong><span class="muted">@(o.OldVacancies == 0 ? "None" : o.OldVacancies.ToString("N0")) older than @o.OldLimit days</span></a>
+        <a class="tile" href="@Model.Link("joiners")"><span class="tile-label"><icon name="user-check" />Joined</span><strong>@o.Joiners.ToString("N0")</strong><span class="muted">in the period</span></a>
+        <a class="tile" href="@Model.Link("turnaround")"><span class="tile-label"><icon name="clock" />Days to fill</span><strong>@(o.DaysToFill is null ? "None yet" : $"{o.DaysToFill:0}")</strong><span class="muted">approval to first day, average</span></a>
+        <a class="tile" href="@Model.Link("offers")"><span class="tile-label"><icon name="send" />Offer acceptance</span><strong>@Share(o.OffersAccepted, o.OffersReleased)</strong><span class="muted">@o.OffersAccepted of @o.OffersReleased offers</span></a>
+        <a class="tile" href="@Model.Link("offers")"><span class="tile-label"><icon name="badge-check" />Offer to joining</span><strong>@Share(o.OffersJoined, o.OffersReleased)</strong><span class="muted">@o.OffersJoined of @o.OffersReleased offers</span></a>
+    </div>
+    <div class="split">
+        @foreach (var r in Model.Highlights)
+        {
+            <section class="panel">
+                <div class="panel-head"><div><h2>@r.Chart!.Title</h2><p>@r.Report.Description</p></div><a href="@Model.Link(r.Report.Slug)">Open report</a></div>
+                <partial name="_Chart" model="r.Chart" />
+            </section>
+        }
+    </div>
+}
+<section class="panel">
+    <div class="panel-head"><h2>All reports</h2></div>
+    <ul class="row-list report-list">
+        @foreach (var r in Model.Reports) { <li><div><a href="@Model.Link(r.Slug)"><strong>@r.Title</strong></a><span>@r.Description</span></div><icon name="chevron-right" /></li> }
+    </ul>
+</section>
+@section Scripts { <partial name="_ChartScripts" /> }

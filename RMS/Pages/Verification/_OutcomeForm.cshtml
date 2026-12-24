@@ -1,0 +1,9 @@
+@model VerificationDetailsModel
+<form method="post" asp-page-handler="Outcome" data-drawer-heading="Reference from @Model.Referee.RefereeName" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Outcome.ReferenceCheckId" /><input type="hidden" asp-for="Outcome.RowVersion" />
+    <field asp-for="Outcome.Status" kind="select" items="@(new[] { new SelectListItem("Completed", "Completed"), new SelectListItem("Not reachable", "NotReachable") })" />
+    <div data-show-when="Outcome.Status=Completed"><field asp-for="Outcome.Outcome" kind="select" required="true" items="@VerificationStatus.Outcomes.Select(o => new SelectListItem(o.Value.Text, o.Key))" /></div>
+    <field asp-for="Outcome.Comments" kind="textarea" rows="5" />
+    <div class="drawer-actions"><button class="btn btn-primary">Save result</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

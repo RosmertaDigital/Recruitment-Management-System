@@ -1,0 +1,11 @@
+@model OfferDetailsModel
+<form method="post" enctype="multipart/form-data" asp-page-handler="Answer" data-drawer-heading="Answer to @Model.Chosen.LetterNo" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Answer.LetterId" /><input type="hidden" asp-for="Answer.RowVersion" />
+    <field asp-for="Answer.Response" kind="select" items="@(new[] { new SelectListItem("Accepted", "Accepted"), new SelectListItem("Declined", "Declined"), new SelectListItem("Wants to negotiate", "Negotiation") })" />
+    <field asp-for="Answer.RespondedOn" kind="date" />
+    <div data-show-when="Answer.Response=Accepted"><div class="field"><label for="upload">Signed copy</label><input class="form-control" type="file" id="upload" name="Answer.File" accept=".pdf,.jpg,.jpeg,.png" /><div class="field-hint">Optional. PDF, JPG or PNG, up to 5 MB.</div><div class="field-error">@Html.ValidationMessage("Answer.File")</div></div></div>
+    <div data-show-when="Answer.Response=Negotiation"><field asp-for="Answer.AskedCtc" /></div>
+    <field asp-for="Answer.Note" kind="textarea" hint="Needed unless the letter was accepted." />
+    <div class="drawer-actions"><button class="btn btn-primary">Save answer</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

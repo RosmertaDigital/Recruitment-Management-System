@@ -1,0 +1,46 @@
+@page
+@model CompaniesModel
+@{ ViewData["Title"] = "Companies"; }
+<page-header title="Companies" subtitle="Group companies that use this system.">
+    @if (Model.CanAdd)
+    {
+        <button type="button" class="btn btn-primary" data-drawer="@Url.Page(null, "Form")" data-drawer-title="Add company"><icon name="plus" />Add company</button>
+    }
+</page-header>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by name or code" aria-label="Search companies" /></div>
+        <select name="Status" class="form-select" aria-label="Status" asp-for="Query.Status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option></select>
+        <button class="btn btn-light">Search</button>
+    </form>
+    @if (Model.Items.Count == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("building-2", "No companies found", "Try a different search or status."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Company</th><th class="number">Departments</th><th class="number">Employees</th><th class="number">Users</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-main"><span class="company-code">@item.CompanyCode</span><strong>@item.CompanyName</strong></div></td>
+                            <td class="number">@item.DepartmentCount</td>
+                            <td class="number">@item.EmployeeCount</td>
+                            <td class="number">@item.UserCount</td>
+                            <td><status active="item.IsActive" /></td>
+                            <td class="actions">
+                                @if (Model.Current.Access.Has(Permissions.CompaniesManage, item.CompanyId))
+                                {
+                                    <button type="button" class="icon-button" data-drawer="@Url.Page(null, "Form", new { id = item.CompanyId })" data-drawer-title="Edit company" aria-label="Edit @item.CompanyName"><icon name="pencil" /></button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

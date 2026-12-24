@@ -1,0 +1,58 @@
+@page "{id:int?}"
+@model JobEditModel
+@{
+    var isNew = Model.Form.JobId == 0;
+    ViewData["Title"] = isNew ? "Create job" : "Edit job";
+    var back = isNew ? Url.Page("/Requisitions/Details", new { id = Model.Form.RequisitionId }) : Url.Page("/Jobs/Details", new { id = Model.Form.JobId });
+}
+<a class="back-link" href="@back"><icon name="arrow-left" />@(isNew ? Model.Form.RequisitionNo : Model.Form.JobNo)</a>
+<page-header title="@ViewData["Title"]" subtitle="@($"From requisition {Model.Form.RequisitionNo}. Department, location and vacancies come from there.")" />
+<form method="post" class="form-page" data-single-submit data-warn-unsaved>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.JobId" /><input type="hidden" asp-for="Form.RequisitionId" /><input type="hidden" asp-for="Form.RowVersion" />
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Job</h2><p>What candidates and recruiters read.</p></div>
+        <div class="form-grid">
+            <field asp-for="Form.JobTitle" wide="true" />
+            <field asp-for="Form.MinExperience" /><field asp-for="Form.MaxExperience" />
+            <field asp-for="Form.Qualification" wide="true" />
+            <field asp-for="Form.Skills" wide="true" hint="Separate with commas." />
+            <field asp-for="Form.JobDescription" kind="textarea" rows="12" wide="true" hint="@(Model.Form.JdFileName is null ? null : $"The file {Model.Form.JdFileName} from the requisition stays attached.")" />
+            <field asp-for="Form.IsInternal" kind="switch" wide="true" hint="Employees see the title, location, profile and description while the job is open. Salary is never shown." />
+        </div>
+    </section>
+    @if (Model.Form.CanSeeSalary)
+    {
+        <section class="panel form-section">
+            <div class="form-section-text"><h2>Salary range</h2><p>For recruiters only. The approved budget is @Money.Format(Model.Form.BudgetCtc) a year per vacancy.</p></div>
+            <div class="form-grid"><field asp-for="Form.MinSalary" /><field asp-for="Form.MaxSalary" /></div>
+        </section>
+    }
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Recruiting</h2><p>A job needs at least one recruiter and one source before it can be opened.</p></div>
+        <div class="form-grid">
+            <fieldset class="field">
+                <legend>Recruiters</legend>
+                <div class="check-list">
+                    @if (Model.Recruiters.Count == 0) { <p class="muted">Nobody has permission to recruit for this department. Add it to a role under Administration.</p> }
+                    @foreach (var r in Model.Recruiters)
+                    {
+                        <label><input type="checkbox" class="form-check-input" name="Form.RecruiterIds" value="@r.Id" checked="@Model.Form.RecruiterIds.Contains(r.Id)" />@r.Name@(r.IsActive ? "" : " (inactive)")</label>
+                    }
+                </div>
+                <div class="field-error">@Html.ValidationMessage("Form.RecruiterIds")</div>
+            </fieldset>
+            <fieldset class="field">
+                <legend>Sources</legend>
+                <div class="check-list">
+                    @foreach (var s in Model.Sources)
+                    {
+                        <label><input type="checkbox" class="form-check-input" name="Form.SourceIds" value="@s.Id" checked="@Model.Form.SourceIds.Contains(s.Id)" />@s.Name@(s.IsActive ? "" : " (inactive)")</label>
+                    }
+                </div>
+                <div class="field-error">@Html.ValidationMessage("Form.SourceIds")</div>
+            </fieldset>
+        </div>
+    </section>
+    <div class="form-actions"><button class="btn btn-primary"><icon name="save" />@(isNew ? "Create job" : "Save job")</button><a class="btn btn-light" href="@back">Cancel</a></div>
+</form>

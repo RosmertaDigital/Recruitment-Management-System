@@ -1,0 +1,47 @@
+@page
+@model ApprovalsModel
+@{ ViewData["Title"] = "My approvals"; }
+<page-header title="My approvals" subtitle="Requests that need your decision, from every company you approve for." />
+<nav class="tabs" aria-label="Approvals">
+    <a href="@Url.Page("/Approvals/Index")" aria-current="@(Model.Query.Done ? null : "page")">Waiting for me</a>
+    <a href="@Url.Page("/Approvals/Index", new { Done = true })" aria-current="@(Model.Query.Done ? "page" : null)">Decided by me</a>
+</nav>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by number, position or requester" aria-label="Search approvals" /></div>
+        @if (Model.Query.Done) { <input type="hidden" name="Done" value="true" /> }
+        <button class="btn btn-light">Search</button>
+    </form>
+    @if (Model.Items.Total == 0)
+    {
+        <partial name="_Empty" model="@(Model.Query.Search is not null ? new EmptyModel("clipboard-check", "Nothing matches", "Try a different search.") : Model.Query.Done ? new EmptyModel("history", "No decisions yet", "What you approve, reject or send back is listed here.") : new EmptyModel("clipboard-check", "Nothing is waiting for you", "You will get a notification when someone needs your approval."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Request</th><th>Requested by</th><th>You act as</th><th>@(Model.Query.Done ? "Decision" : "Waiting since")</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><a href="@Url.Content("~" + t.DocumentUrl)"><strong>@t.DocumentTitle</strong></a><span>@t.CompanyCode · @t.DepartmentName</span></div></td>
+                            <td>@t.RequesterName</td>
+                            <td>@t.StepName</td>
+                            <td>
+                                @if (Model.Query.Done)
+                                {
+                                    var (text, kind) = t.Status switch { "Approved" => ("Approved", "success"), "Rejected" => ("Rejected", "danger"), _ => ("Sent back", "warning") };
+                                    <div class="cell-stack"><status kind="@kind" text="@text" /><span>@IndianTimeZone.Format(t.DecidedOn)</span></div>
+                                }
+                                else { <span title="@IndianTimeZone.Format(t.ActivatedOn)">@IndianTimeZone.Relative(t.ActivatedOn!.Value)</span> }
+                            </td>
+                            <td class="actions">@if (!Model.Query.Done) { <a class="btn btn-primary btn-sm" href="@Url.Content("~" + t.DocumentUrl)">Review</a> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

@@ -1,0 +1,15 @@
+@model UserFormPageModel
+<form method="post" asp-page-handler="Save" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.UserId" /><input type="hidden" asp-for="Form.RowVersion" />
+    <field asp-for="Form.FullName" autofocus="true" />
+    <field asp-for="Form.Email" />
+    <field asp-for="Form.UserName" hint="Used to sign in." autocomplete="off" />
+    @if (Model.Form.UserId == 0)
+    {
+        <field asp-for="Form.RoleId" label="@($"Role in {Model.Current.Company!.CompanyCode}")" kind="select" required="true" items="Model.RoleOptions" hint="Only roles you are able to assign are listed. You can add other companies later." />
+    }
+    <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Form.EmployeeId", "Linked employee", Model.Form.EmployeeId, Model.Form.EmployeeLabel, "Needed for people who approve or raise requisitions."))" />
+    <input type="hidden" asp-for="Form.EmployeeLabel" data-picker-label="Form.EmployeeId" />
+    <div class="drawer-actions"><button class="btn btn-primary">@(Model.Form.UserId == 0 ? "Add user" : "Save user")</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

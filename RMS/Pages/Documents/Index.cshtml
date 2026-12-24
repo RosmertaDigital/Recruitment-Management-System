@@ -1,0 +1,28 @@
+@page
+@model DocumentsModel
+@{ ViewData["Title"] = "Documents"; }
+<page-header title="Documents" subtitle="What selected candidates have given, and what is still missing."></page-header>
+<section class="panel">
+    <partial name="_SelectionToolbar" model="Model.Toolbar" />
+    @if (Model.Items.Total == 0) { <partial name="_Empty" model="Model.Empty" /> }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Candidate</th><th>Job</th><th class="number">Verified</th><th>State</th><th>Upload link</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="/Documents/Details" asp-route-id="@a.ApplicationId"><strong>@a.FullName</strong></a><span class="nowrap">@a.ApplicationNo</span></div></td><td><div class="cell-stack cell-wide"><span class="ink">@a.JobTitle</span><span>@a.DepartmentName</span></div></td>
+                            <td class="number nowrap">@a.Done of @a.Needed</td>
+                            <td><status kind="@(a.ToVerify > 0 ? "warning" : a.Missing > 0 ? "neutral" : "success")" text="@(a.ToVerify > 0 ? $"{a.ToVerify} to verify" : a.Missing > 0 ? $"{a.Missing} missing" : "Complete")" /></td>
+                            <td>@(a.LinkExpiresOn is null ? "None" : a.LinkExpiresOn <= DateTime.UtcNow ? "Expired" : $"Until {IndianTimeZone.FromUtc(a.LinkExpiresOn.Value):dd MMM}")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

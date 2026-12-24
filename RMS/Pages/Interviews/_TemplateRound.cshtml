@@ -1,0 +1,12 @@
+@model TemplateRoundModel
+@{ var p = $"Form.Rounds[{Model.Key}]"; var id = $"round_{Model.Key}"; var r = Model.Round; }
+<section class="panel form-section" data-repeat-item>
+    <input type="hidden" name="Form.Rounds.Index" value="@Model.Key" />
+    <div class="form-section-text"><h2>Round</h2><button type="button" class="btn btn-light btn-sm" data-repeat-remove><icon name="trash-2" />Remove round</button></div>
+    <div class="form-grid">
+        <div class="field"><label for="@(id)_name">Round name</label><input class="form-control" id="@(id)_name" name="@(p).RoundName" value="@r.RoundName" maxlength="100" /><div class="field-error">@Html.ValidationMessage(p + ".RoundName")</div></div>
+        <div class="field"><label for="@(id)_type">Type</label><select class="form-select" id="@(id)_type" name="@(p).RoundType"><option value="">Select</option>@foreach (var (key, label) in InterviewNames.RoundTypes) { <option value="@key" selected="@(key == r.RoundType)">@label</option> }</select><div class="field-error">@Html.ValidationMessage(p + ".RoundType")</div></div>
+        <div class="field"><label for="@(id)_minutes">Minutes</label><input class="form-control" type="number" min="10" max="480" id="@(id)_minutes" name="@(p).DurationMinutes" value="@r.DurationMinutes" /><div class="field-error">@Html.ValidationMessage(p + ".DurationMinutes")</div></div>
+        <div class="field"><label for="@(id)_mandatory">Needed for selection</label><select class="form-select" id="@(id)_mandatory" name="@(p).IsMandatory"><option value="true" selected="@r.IsMandatory">Mandatory</option><option value="false" selected="@(!r.IsMandatory)">Optional</option></select></div>
+    </div>
+</section>

@@ -1,0 +1,44 @@
+@page
+@model InterviewSetupModel
+@{ ViewData["Title"] = "Interview set-up"; var q = Model.Query; }
+<page-header title="Interview set-up" subtitle="Which rounds a position needs, and who takes them." />
+<section class="panel">
+    <div class="panel-head"><div><h2>Interview rounds</h2><p>The closest match is used: designation and grade, then designation, then grade, then the general one.</p></div>@if (Model.CanManage) { <a class="btn btn-light btn-sm" asp-page="/Interviews/TemplateEdit"><icon name="plus" />Add template</a> }</div>
+    <ul class="row-list">
+        @foreach (var t in Model.Templates)
+        {
+            <li>
+                <div><strong>@t.TemplateName</strong><span>@t.UsedFor@(t.CompanyId is null ? " · shared by all companies" : "")</span><span>@string.Join(", ", t.Rounds.Select(r => $"{r.RoundName} ({r.DurationMinutes} min{(r.IsMandatory ? "" : ", optional")})"))</span></div>
+                <div class="round-actions">@if (!t.IsActive) { <status kind="neutral" text="Inactive" /> } @if (Model.CanEdit(t)) { <a class="btn btn-light btn-sm" asp-page="/Interviews/TemplateEdit" asp-route-id="@t.TemplateId">Edit</a> }</div>
+            </li>
+        }
+    </ul>
+</section>
+<section class="panel">
+    <div class="panel-head"><h2>Interviewers</h2>@if (Model.CanManage) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "Form", new { interviewerId = 0 })" data-drawer-title="Add interviewer"><icon name="plus" />Add interviewer</button> }</div>
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@q.Search" placeholder="Search by name, code or department" aria-label="Search interviewers" /></div>
+        <select name="Status" class="form-select" aria-label="Status"><option value="">Active</option><option value="inactive" selected="@(q.Status == "inactive")">Inactive</option><option value="all" selected="@(q.Status == "all")">All</option></select>
+        <button class="btn btn-light">Search</button>
+    </form>
+    @if (Model.Items.Total == 0) { <partial name="_Empty" model="@(new EmptyModel("users", q.Search is null ? "No interviewers yet" : "Nobody matches", q.Search is null ? "Add the employees who take interviews. Without them nothing can be scheduled." : "Try a different search."))" /> }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Interviewer</th><th>Department</th><th>Takes</th><th class="number">Upcoming</th><th class="number">Feedback due</th><th>Login</th>@if (Model.CanManage) { <th class="actions"><span class="visually-hidden">Actions</span></th> }</tr></thead>
+                <tbody>
+                    @foreach (var w in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><strong class="ink">@w.EmployeeName</strong><span>@w.EmployeeCode · @w.DesignationName</span></div></td><td>@w.DepartmentName</td><td>@w.Types</td><td class="number">@w.Upcoming</td><td class="number">@w.FeedbackDue</td>
+                            <td><status kind="@(!w.IsActive ? "neutral" : w.HasLogin ? "success" : "warning")" text="@(!w.IsActive ? "Inactive" : w.HasLogin ? "Ready" : "No login")" /></td>
+                            @if (Model.CanManage) { <td class="actions"><button type="button" class="icon-button" data-drawer="@Url.Page(null, "Form", new { interviewerId = w.InterviewerId })" data-drawer-title="Edit interviewer" aria-label="Edit @w.EmployeeName"><icon name="pencil" /></button></td> }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

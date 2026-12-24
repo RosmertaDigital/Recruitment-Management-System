@@ -1,0 +1,53 @@
+@page
+@model RecruitmentModel
+@{
+    ViewData["Title"] = "Recruitment overview";
+    var c = Model.Counts;
+    var top = Model.Funnel.Max(f => f.Count);
+}
+<page-header title="Recruitment overview" subtitle="@Model.Current.Company!.CompanyName" />
+@if (c.Overdue > 0 || c.Unassigned > 0)
+{
+    <section class="panel next-step"><icon name="triangle-alert" /><div><strong>Needs attention</strong><ul>
+        @if (c.Overdue > 0) { <li><a href="@Url.Page("/Applications/Index", new { Overdue = true })">@c.Overdue application@(c.Overdue == 1 ? " has" : "s have") not moved for several days</a></li> }
+        @if (c.Unassigned > 0) { <li>@c.Unassigned application@(c.Unassigned == 1 ? " has" : "s have") no recruiter yet</li> }
+    </ul></div></section>
+}
+<div class="tiles">
+    @foreach (var tile in Model.Tiles) { <a class="tile" href="@Url.Content("~" + tile.Url)"><span class="tile-label"><icon name="@tile.Icon" />@tile.Label</span><strong>@tile.Value.ToString("N0")</strong></a> }
+</div>
+<div class="split">
+    <section class="panel">
+        <div class="panel-head"><div><h2>How far candidates come</h2><p>Applications of the last @RecruitmentDashboardService.FunnelDays days that reached each stage</p></div></div>
+        @if (top == 0) { <p class="panel-body muted">No applications in this time.</p> }
+        else
+        {
+            <table class="bars">
+                <caption class="visually-hidden">Applications that reached each stage</caption>
+                @foreach (var f in Model.Funnel) { <tr title="@f.Name: @f.Count of @top"><th scope="row">@f.Name</th><td><progress value="@f.Count" max="@top" aria-hidden="true"></progress></td><td class="number">@f.Count</td></tr> }
+            </table>
+        }
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Next interviews</h2><a asp-page="/Interviews/Index">Calendar</a></div>
+        @if (Model.Upcoming.Count == 0) { <p class="panel-body muted">None in the next 7 days.</p> }
+        <ul class="row-list">
+            @foreach (var i in Model.Upcoming)
+            {
+                <li><div>@if (i.CanOpen) { <a asp-page="/Applications/Details" asp-route-id="@i.ApplicationId"><strong>@i.FullName</strong></a> } else { <strong>@i.FullName</strong> }<span>@i.RoundName · @i.JobTitle · @i.PanelNames</span></div><span class="muted">@i.LocalStart.ToString("ddd dd MMM, h:mm tt")</span></li>
+            }
+        </ul>
+    </section>
+</div>
+@if (Model.Workload.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Work of each recruiter</h2></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Recruiter</th><th class="number">Open jobs</th><th class="number">Active applications</th><th class="number">To screen</th><th class="number">In interviews</th><th class="number">Overdue</th></tr></thead>
+                <tbody>@foreach (var r in Model.Workload) { <tr><td><a href="@Url.Page("/Applications/Index", new { RecruiterId = r.UserId })">@r.FullName</a></td><td class="number">@r.OpenJobs</td><td class="number">@r.Active</td><td class="number">@r.Screening</td><td class="number">@r.Interviews</td><td class="number">@r.Overdue</td></tr> }</tbody>
+            </table>
+        </div>
+    </section>
+}

@@ -1,0 +1,56 @@
+@page
+@model InterviewsModel
+@{
+    ViewData["Title"] = "Interviews";
+    string Week(int days) => Url.Page(null, new { week = Model.Monday.AddDays(days).ToString("yyyy-MM-dd"), mine = Model.Mine ? "true" : null })!;
+}
+<page-header title="Interviews" subtitle="@($"{Model.Monday:dd MMM} to {Model.Monday.AddDays(6):dd MMM yyyy}, India time")">
+    <a class="btn btn-light" href="@Week(-7)" aria-label="Previous week"><icon name="chevron-left" /></a>
+    <a class="btn btn-light" href="@Url.Page(null, new { mine = Model.Mine ? "true" : null })">This week</a>
+    <a class="btn btn-light" href="@Week(7)" aria-label="Next week"><icon name="chevron-right" /></a>
+</page-header>
+@if (Model.Due.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Waiting for your feedback</h2></div>
+        <ul class="row-list">@foreach (var i in Model.Due) { <li><div><strong>@i.FullName</strong><span>@i.RoundName · @i.JobTitle · @i.When</span></div><a class="btn btn-primary btn-sm" asp-page="/Interviews/Feedback" asp-route-id="@i.InterviewId">Give feedback</a></li> }</ul>
+    </section>
+}
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <span class="inline-field"><label for="week">Week of</label><input class="form-control" type="date" id="week" name="week" value="@Model.Monday.ToString("yyyy-MM-dd")" /></span>
+        <select class="form-select" name="mine" aria-label="Whose interviews"><option value="">All I can see</option><option value="true" selected="@Model.Mine">Only mine</option></select>
+        <button class="btn btn-light">Show</button>
+    </form>
+    <div class="calendar">
+        @for (var n = 0; n < 7; n++)
+        {
+            var day = Model.Monday.AddDays(n);
+            var entries = Model.Days[day].ToList();
+            var joiners = Model.Joiners[day].ToList();
+            <section class="calendar-day @(day == IndianTimeZone.Today ? "is-today" : "") @(entries.Count + joiners.Count == 0 ? "is-empty" : "")">
+                <h2>@day.ToString("ddd")<span>@day.ToString("dd MMM")</span></h2>
+                @foreach (var j in joiners)
+                {
+                    <a class="calendar-entry is-joining" href="@(j.CanOpen ? Url.Page("/Joining/Details", new { id = j.ApplicationId }) : Url.Page("/Applications/Details", new { id = j.ApplicationId }))"><strong>Joining</strong>@j.FullName<span class="muted">@j.DesignationName</span><status kind="@JoiningStatus.Display[j.Status].Kind" text="@JoiningStatus.Display[j.Status].Text" /></a>
+                }
+                @foreach (var i in entries)
+                {
+                    var url = i.IsMine ? Url.Page("/Interviews/Feedback", new { id = i.InterviewId }) : i.CanOpen ? Url.Page("/Applications/Details", new { id = i.ApplicationId }) : null;
+                    var css = $"calendar-entry{(i.IsMine ? " is-mine" : "")}";
+                    if (url is not null) { <a class="@css" href="@url"><strong>@i.LocalStart.ToString("h:mm tt")</strong>@i.FullName<span class="muted">@i.RoundName</span><status kind="@i.Display.Kind" text="@i.Display.Text" /></a> }
+                    else { <div class="@css"><strong>@i.LocalStart.ToString("h:mm tt")</strong>@i.FullName<span class="muted">@i.RoundName</span><status kind="@i.Display.Kind" text="@i.Display.Text" /></div> }
+                }
+            </section>
+        }
+    </div>
+    @if (Model.Days.Count + Model.Joiners.Count == 0) { <p class="panel-note">No interviews and no joinings in this week.</p> }
+</section>
+@if (Model.MyBusy is { } busy)
+{
+    <section class="panel">
+        <div class="panel-head"><div><h2>When I am not available</h2><p>Recruiters cannot book you in these times.</p></div><button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "BusyForm")" data-drawer-title="I am not available"><icon name="plus" />Add</button></div>
+        @if (busy.Count == 0) { <p class="panel-body muted">Nothing entered. You can be booked at any time that has no other interview.</p> }
+        <ul class="row-list">@foreach (var b in busy) { <li><div><strong>@IndianTimeZone.Format(b.StartsAt) to @IndianTimeZone.Format(b.EndsAt)</strong><span>@b.Reason</span></div><form method="post" asp-page-handler="RemoveBusy" asp-route-busyId="@b.UnavailableId"><button class="btn btn-light btn-sm">Remove</button></form></li> }</ul>
+    </section>
+}

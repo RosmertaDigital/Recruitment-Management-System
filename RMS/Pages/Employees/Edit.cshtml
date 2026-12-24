@@ -1,0 +1,55 @@
+@page "{id:int?}"
+@model EmployeeEditModel
+@{
+    var isNew = Model.Form.EmployeeId == 0;
+    ViewData["Title"] = isNew ? "Add employee" : "Edit employee";
+}
+<a class="back-link" asp-page="/Employees/Index"><icon name="arrow-left" />Employees</a>
+<page-header title="@(isNew ? "Add employee" : Model.Title)" subtitle="@Model.Current.Company!.CompanyName" />
+<form method="post" class="form-page" data-single-submit data-warn-unsaved>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.EmployeeId" /><input type="hidden" asp-for="Form.RowVersion" /><input type="hidden" asp-for="Form.JoiningId" />
+    @if (Model.Form.JoiningId is not null) { <section class="panel next-step"><icon name="info" /><div><strong>From the confirmed joining</strong>Add the employee code and the work e-mail address, and check the rest.</div></section> }
+
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Person</h2><p>Who they are and how to reach them at work.</p></div>
+        <div class="form-grid">
+            <field asp-for="Form.Name" />
+            <field asp-for="Form.Code" hint="Must be unique in the company." />
+            <field asp-for="Form.Email" />
+            <field asp-for="Form.Mobile" />
+        </div>
+    </section>
+
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Position</h2><p>Where they sit in the organization.</p></div>
+        <div class="form-grid">
+            <field asp-for="Form.DepartmentId" kind="select" items="@(Model.Options("departments"))" />
+            <field asp-for="Form.DesignationId" kind="select" items="@(Model.Options("designations"))" />
+            <field asp-for="Form.GradeId" kind="select" items="@(Model.Options("grades"))" />
+            <field asp-for="Form.LocationId" kind="select" items="@(Model.Options("locations"))" />
+            <field asp-for="Form.EmploymentTypeId" kind="select" items="@(Model.Options("employment-types"))" />
+            <field asp-for="Form.BusinessUnitId" kind="select" items="@(Model.Options("business-units"))" />
+            <field asp-for="Form.CostCentreId" kind="select" items="@(Model.Options("cost-centres"))" />
+        </div>
+    </section>
+
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Reporting line</h2><p>The reporting manager is the first approver of this person's requisitions.</p></div>
+        <div class="form-grid">
+            <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Form.ReportingManagerId", "Reporting manager", Model.Form.ReportingManagerId, Model.Form.ReportingManagerLabel, "Leave empty only for the top of the hierarchy."))" />
+            <input type="hidden" asp-for="Form.ReportingManagerLabel" data-picker-label="Form.ReportingManagerId" />
+        </div>
+    </section>
+
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Employment dates</h2><p>The last working date decides how a replacement requisition is approved.</p></div>
+        <div class="form-grid">
+            <field asp-for="Form.DateOfJoining" kind="date" />
+            <field asp-for="Form.LastWorkingDate" kind="date" />
+            <field asp-for="Form.IsActive" kind="switch" hint="Turn off after the person's last working date." />
+        </div>
+    </section>
+
+    <div class="form-actions"><button class="btn btn-primary"><icon name="save" />Save employee</button><a class="btn btn-light" asp-page="/Employees/Index">Cancel</a></div>
+</form>

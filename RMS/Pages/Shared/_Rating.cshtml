@@ -1,0 +1,11 @@
+@model RatingModel
+<fieldset class="field">
+    <legend>@Model.Label@if (Model.Required) { <span class="required" aria-hidden="true">*</span> }</legend>
+    <div class="rating">
+        @for (var n = 1; n <= 5; n++)
+        {
+            <label title="@InterviewNames.Ratings[n]"><input type="radio" name="@Model.FieldName" value="@n" checked="@(Model.Value == n)" aria-label="@InterviewNames.Ratings[n]" /><span>@n</span></label>
+        }
+    </div>
+    <div class="field-error">@Html.ValidationMessage(Model.FieldName)</div>
+</fieldset>

@@ -1,0 +1,22 @@
+@model RMS.Libraries.Applications.ApplicationDetail
+@{
+    var a = Model.AfterSelection!;
+    var s = Model.Scope;
+    (string Text, string Kind) Proposal(string? status, string none) => status is null ? (none, "neutral") : ProposalStatus.Display[status];
+    (string Text, string Kind) Letter(string? status) => status is null ? ("Not prepared", "neutral") : LetterStatus.Display[status];
+    var rows = new (string Name, string? Page, (string Text, string Kind) State)[]
+    {
+        ("Documents", s.CanSeeDocuments ? "/Documents/Details" : null, a.DocumentsToVerify > 0 ? ($"{a.DocumentsToVerify} to verify", "warning") : a.DocumentsNeeded == 0 ? ("Not asked for", "neutral") : ($"{a.DocumentsDone} of {a.DocumentsNeeded} verified", a.DocumentsDone == a.DocumentsNeeded ? "success" : "neutral")),
+        ("Salary", s.CanSeeSalary ? "/Compensation/Details" : null, Proposal(a.Salary, "Not proposed")),
+        ("Approval of the hire", s.CanSeeSalary ? "/Compensation/Details" : null, Proposal(a.Hiring, "Not sent")),
+        ("LOI", s.CanSeeOffers ? "/Offers/Details" : null, Letter(a.Loi)), ("Offer letter", s.CanSeeOffers ? "/Offers/Details" : null, Letter(a.Offer)),
+        ("Background verification", s.CanSeeBgv ? "/Verification/Details" : null, !s.CanSeeBgv ? VerificationStatus.Public(a.Verification) : a.Verification is null ? ("Not started", "neutral") : VerificationStatus.Display[a.Verification]),
+        ("Joining", s.CanSeeJoining && a.Joining is not null ? "/Joining/Details" : null, a.Joining is null ? ("After the offer is accepted", "neutral") : JoiningStatus.Display[a.Joining])
+    };
+}
+<section class="panel">
+    <div class="panel-head"><h2>After selection</h2>@if (a.JoiningDate is not null) { <span class="muted">@(a.Joining == JoiningStatus.Joined ? "Joined" : "Joining") @a.JoiningDate.Value.ToString("dd MMM yyyy")</span> }</div>
+    <ul class="row-list">
+        @foreach (var r in rows) { <li><div>@if (r.Page is not null) { <a asp-page="@r.Page" asp-route-id="@s.ApplicationId">@r.Name</a> } else { @r.Name }</div><status kind="@r.State.Kind" text="@r.State.Text" /></li> }
+    </ul>
+</section>

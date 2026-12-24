@@ -1,0 +1,10 @@
+@page
+@model NotificationsModel
+@{ ViewData["Title"] = "Notifications"; }
+<page-header title="Notifications">
+    @if (Model.UnreadCount > 0) { <form method="post" asp-page-handler="ReadAll"><button class="btn btn-light"><icon name="check" />Mark all as read</button></form> }
+</page-header>
+<section class="panel">
+    <partial name="_NotificationItems" model="Model" />
+    <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+</section>

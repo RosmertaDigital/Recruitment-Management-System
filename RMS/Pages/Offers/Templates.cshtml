@@ -1,0 +1,17 @@
+@page
+@model LetterTemplatesModel
+@{ ViewData["Title"] = "Letter templates"; }
+<a class="back-link" asp-page="/Offers/Index"><icon name="arrow-left" />Offers and LOI</a>
+<page-header title="Letter templates" subtitle="The wording of LOI and offer letters. HR and Legal approve it before it is used.">@if (Model.CanManage) { <a class="btn btn-primary" asp-page="/Offers/TemplateEdit"><icon name="plus" />Add template</a> }</page-header>
+<section class="panel">
+    @if (Model.Items.Count == 0) { <partial name="_Empty" model="@(new EmptyModel("file-text", "No templates", "Without one, letters can only be uploaded."))" /> }
+    <ul class="row-list">
+        @foreach (var t in Model.Items)
+        {
+            <li>
+                <div><strong>@t.TemplateName</strong><span>@LetterTypes.Names[t.LetterType]@(t.CompanyId is null ? " · shared by all companies" : "") · signed by @t.SignatoryName, @t.SignatoryTitle</span><span>@(t.Letters == 0 ? "Not used yet" : $"Used for {t.Letters} letter{(t.Letters == 1 ? "" : "s")}")</span></div>
+                <div class="round-actions">@if (!t.IsActive) { <status kind="neutral" text="Inactive" /> }<a class="btn btn-light btn-sm" href="@Url.Page(null, "Sample", new { id = t.TemplateId })"><icon name="download" />Sample</a>@if (Model.CanEdit(t)) { <a class="btn btn-light btn-sm" asp-page="/Offers/TemplateEdit" asp-route-id="@t.TemplateId">Edit</a> }</div>
+            </li>
+        }
+    </ul>
+</section>

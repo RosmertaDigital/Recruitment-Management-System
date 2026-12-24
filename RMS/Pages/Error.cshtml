@@ -1,0 +1,18 @@
+@page "/Error/{code:int?}"
+@model ErrorModel
+@{
+    ViewData["Title"] = Model.Title;
+    Layout = Model.Current.IsAuthenticated && !Model.Current.MustChangePassword ? "_Layout" : "_AccountLayout";
+    if (Model.ForCandidate)
+    {
+        ViewData["Foot"] = UploadModel.Foot;
+        ViewData["PanelTitle"] = UploadModel.PanelTitle;
+        ViewData["PanelText"] = UploadModel.PanelText;
+    }
+}
+<section class="error-page">
+    <span class="empty-icon"><icon name="@(Model.Code == 403 ? "lock" : Model.Code == 404 ? "search" : "triangle-alert")" /></span>
+    <h1>@Model.Title</h1>
+    <p>@Model.Text</p>
+    @if (!Model.ForCandidate) { <a class="btn btn-primary" href="~/">@(Model.Current.IsAuthenticated ? "Go to dashboard" : "Go to sign-in")</a> }
+</section>

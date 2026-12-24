@@ -1,0 +1,27 @@
+@page
+@model VerificationListModel
+@{ ViewData["Title"] = "Background verification"; }
+<page-header title="Background verification" subtitle="Checks and references. The result never stops an offer by itself."></page-header>
+<section class="panel">
+    <partial name="_SelectionToolbar" model="Model.Toolbar" />
+    @if (Model.Items.Total == 0) { <partial name="_Empty" model="Model.Empty" /> }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Candidate</th><th>Job</th><th>State</th><th class="number">Checks</th><th class="number">References</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="/Verification/Details" asp-route-id="@a.ApplicationId"><strong>@a.FullName</strong></a><span class="nowrap">@a.ApplicationNo</span></div></td><td><div class="cell-stack cell-wide"><span class="ink">@a.JobTitle</span><span>@a.DepartmentName</span></div></td>
+                            <td>@if (a.Verification is null) { <status kind="neutral" text="Not started" /> } else { var (text, kind) = VerificationStatus.Display[a.Verification]; <status kind="@kind" text="@text" /> }</td>
+                            <td class="number nowrap">@(a.Checks == 0 ? "" : $"{a.ChecksDone} of {a.Checks}")</td><td class="number nowrap">@(a.References == 0 ? "" : $"{a.ReferencesDone} of {a.References}")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

@@ -1,0 +1,4 @@
+@model FilePreviewModel
+<p><a class="btn btn-light btn-sm" href="@Model.DownloadUrl"><icon name="download" />Download @Model.FileName</a></p>
+@if (Model.IsImage) { <img class="photo-frame" src="@Model.InlineUrl" alt="@Model.FileName" /> }
+else { <iframe class="resume-frame" src="@Model.InlineUrl" title="@Model.FileName"></iframe> }

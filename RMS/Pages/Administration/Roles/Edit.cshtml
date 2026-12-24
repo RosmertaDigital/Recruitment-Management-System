@@ -1,0 +1,56 @@
+@page "{id:int?}"
+@model RoleEditModel
+@{
+    var isNew = Model.Form.RoleId == 0;
+    ViewData["Title"] = isNew ? "Add role" : Model.Form.Name;
+}
+<a class="back-link" asp-page="Index"><icon name="arrow-left" />Roles</a>
+<page-header title="@(isNew ? "Add role" : Model.Title)" subtitle="@(Model.CanEdit ? "Changes apply to everyone with this role, in every company, straight away." : Model.Form.Description)" />
+<form method="post" class="form-page" data-single-submit data-warn-unsaved>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    @if (Model.Form.IsSuperAdmin) { <div class="alert alert-info"><icon name="shield-check" /><span>This role always has every permission, including ones added in future releases. It cannot be changed.</span></div> }
+    <input type="hidden" asp-for="Form.RoleId" /><input type="hidden" asp-for="Form.RowVersion" />
+    @if (Model.CanEdit)
+    {
+        <section class="panel form-section">
+            <div class="form-section-text"><h2>Role</h2><p>Use the name people know from their job.</p></div>
+            <div class="form-grid">
+                <field asp-for="Form.Name" />
+                @if (!isNew) { <field asp-for="Form.IsActive" kind="switch" hint="A role in use cannot be deactivated." /> }
+                <field asp-for="Form.Description" wide="true" />
+            </div>
+        </section>
+    }
+    <section class="panel">
+        <div class="panel-head"><div><h2>Permissions</h2><p>Allowing Manage also allows View.</p></div></div>
+        <div class="table-wrap">
+            <table class="table permission-table">
+                <thead><tr><th>Module</th><th class="center">View</th><th class="center">Manage</th><th>What Manage allows</th></tr></thead>
+                <tbody>
+                    @foreach (var module in Model.Modules)
+                    {
+                        <tr data-permission-row>
+                            <th scope="row">@module.Key</th>
+                            @foreach (var name in new[] { "View", "Manage" })
+                            {
+                                var p = module.FirstOrDefault(x => x.PermissionName == name);
+                                <td class="center">
+                                    @if (p is not null)
+                                    {
+                                        <input type="checkbox" class="form-check-input" name="Form.Permissions" value="@p.PermissionCode" data-permission="@name.ToLowerInvariant()"
+                                               checked="@Model.Form.Permissions.Contains(p.PermissionCode)" disabled="@(!Model.CanEdit)" aria-label="@module.Key: @name" title="@p.Description" />
+                                    }
+                                </td>
+                            }
+                            <td class="muted">@module.FirstOrDefault(x => x.PermissionName == "Manage")?.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    @if (Model.CanEdit)
+    {
+        <div class="form-actions"><button class="btn btn-primary"><icon name="save" />Save role</button><a class="btn btn-light" asp-page="Index">Cancel</a></div>
+    }
+</form>

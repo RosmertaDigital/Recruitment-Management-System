@@ -1,0 +1,179 @@
+@page "{id:int}"
+@model ApplicationDetailsModel
+@{
+    var d = Model.Detail;
+    var s = d.Scope;
+    var p = d.Candidate;
+    ViewData["Title"] = $"{s.FullName}, {s.JobTitle}";
+    var (statusText, statusKind) = ApplicationStatus.Display[d.Pipeline];
+    var canSchedule = d.Actions.Contains(ApplicationAction.Schedule);
+    // The highlighted button is the next step: arranging what is missing comes before closing the interviews.
+    var interviewsMissing = d.Rounds.Any(r => r.IsMandatory && !r.IsDone);
+    string[] light = [ApplicationAction.Hold, ApplicationAction.Reject, ApplicationAction.Withdraw, d.Rounds.Any(r => r.IsMandatory && r.Live is null) ? "" : ApplicationAction.Schedule, interviewsMissing ? ApplicationAction.Finalise : ""];
+    var actions = ApplicationDetailsModel.Texts.Where(t => d.Actions.Contains(t.Key) && (t.Key != ApplicationAction.Schedule || d.Rounds.Any(r => r.Live is null))).ToList();
+    var openCandidate = Model.Current.Can(Permissions.CandidatesView) && Model.Current.Company?.CompanyId == s.CompanyId;
+}
+<a class="back-link" asp-page="/Applications/Index"><icon name="arrow-left" />Applications</a>
+<page-header title="@s.FullName" subtitle="@($"{s.JobTitle} · {s.ApplicationNo}")">
+    @foreach (var (action, text) in actions)
+    {
+        if (action is ApplicationAction.Start or ApplicationAction.Resume)
+        {
+            <form method="post" asp-page-handler="Move" data-single-submit><input type="hidden" name="Move.Action" value="@action" /><input type="hidden" name="Move.RowVersion" value="@s.RowVersion" /><button class="btn btn-primary"><icon name="@text.Icon" />@text.Button</button></form>
+        }
+        else
+        {
+            <button type="button" class="btn btn-@(light.Contains(action) ? "light" : "primary")" data-drawer="@Url.Page(null, "MoveForm", new { act = action })" data-drawer-title="@text.Button"><icon name="@text.Icon" />@text.Button</button>
+        }
+    }
+</page-header>
+<partial name="_Stages" model="Model.Stages" />
+@if (s.Status == ApplicationStatus.Joined)
+{
+    <section class="panel next-step"><icon name="user-check" /><div><strong>Joined@(d.AfterSelection?.JoiningDate is { } day ? $" on {day:dd MMM yyyy}" : "")</strong>Recruitment is complete and the vacancy is filled.</div></section>
+}
+else if (!ApplicationStatus.IsClosed(s.Status))
+{
+    <section class="panel next-step">
+        <icon name="info" />
+        <div><strong>Next: @d.NextStep</strong>Responsible: @d.Responsible@if (d.Missing.Count > 0) { <ul>@foreach (var m in d.Missing) { <li>@m</li> }</ul> }</div>
+    </section>
+}
+else
+{
+    <section class="panel next-step"><icon name="circle-x" /><div><strong>@statusText@(d.ClosingReason is null ? "" : $": {d.ClosingReason}")</strong>@d.StatusNote</div></section>
+}
+<div class="split split-wide">
+    <div>
+        @if (d.Selections.Count > 0)
+        {
+            <section class="panel">
+                <div class="panel-head"><h2>Final selection</h2></div>
+                <ul class="row-list">
+                    @foreach (var x in d.Selections)
+                    {
+                        <li>
+                            <div><strong>@SelectionRow.Text(x.Recommendation), recommended by @x.RecommendedByName</strong><span>@IndianTimeZone.Format(x.RecommendedOn)</span><p class="long-text">@x.Justification</p>@if (x.DecidedOn is not null) { <span>@x.Status by @x.DecidedByName, @IndianTimeZone.Format(x.DecidedOn)@(x.DecisionNote is null ? "" : $": {x.DecisionNote}")</span> }</div>
+                            <status kind="@(x.Status switch { "Confirmed" => "success", "Pending" => "warning", _ => "neutral" })" text="@(x.Status == "Pending" ? "Waiting for HR" : x.Status)" />
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+        <section class="panel">
+            <div class="panel-head"><h2>Interviews</h2>@if (canSchedule) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "RoundForm")" data-drawer-title="Add a round"><icon name="plus" />Add round</button> }</div>
+            @if (d.Rounds.Count == 0) { <p class="panel-body muted">Rounds are set up from the interview template once the candidate clears HR screening.</p> }
+            @foreach (var r in d.Rounds)
+            {
+                var live = r.Live;
+                <div class="round">
+                    <div class="round-head">
+                        <h3>@r.RoundName</h3>
+                        @if (live is not null) { <status kind="@live.Display.Kind" text="@live.Display.Text" /> } else { <status kind="neutral" text="Not scheduled" /> }
+                        <span class="muted">@InterviewNames.RoundTypes[r.RoundType] · @r.DurationMinutes min@(r.IsMandatory ? "" : " · optional")</span>
+                        @if (canSchedule && live is null)
+                        {
+                            <div class="round-actions">
+                                <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "ScheduleForm", new { roundId = r.RoundId })" data-drawer-title="Schedule interview">Schedule</button>
+                                @if (r.IsAdditional && r.Interviews.Count == 0) { <form method="post" asp-page-handler="RemoveRound" asp-route-roundId="@r.RoundId" data-confirm="The round @r.RoundName is removed from this application." data-confirm-title="Remove round?" data-confirm-button="Remove round"><button class="btn btn-light btn-sm">Remove</button></form> }
+                            </div>
+                        }
+                    </div>
+                    @foreach (var i in r.Interviews)
+                    {
+                        var isLive = i == live;
+                        <p class="round-facts">
+                            @if (!isLive) { <strong>@i.Display.Text: </strong> }@i.When · @InterviewNames.Modes[i.Mode]@if (i.Place is not null) { <text> · </text> if (i.IsLink) { <a href="@i.Place" target="_blank" rel="noopener noreferrer">Open meeting</a> } else { @i.Place } }<br />
+                            Panel: @string.Join(", ", i.Panel.Select(x => x.IsMandatory ? x.EmployeeName : $"{x.EmployeeName} (optional)"))
+                        </p>
+                        @if (i.Instructions is not null && isLive) { <p class="round-facts">Notes for the panel: @i.Instructions</p> }
+                        @foreach (var c in i.Changes) { <p class="round-facts">@c.Text: @c.Reason (@c.UserName, @IndianTimeZone.Format(c.CreatedOn))</p> }
+                        @if (isLive && i.HasStarted) { foreach (var x in i.Panel) { <partial name="_Feedback" model="x" /> } }
+                        @if (isLive && i.Status == "Scheduled")
+                        {
+                            <div class="round-actions round-facts">
+                                @if (canSchedule)
+                                {
+                                    @if (i.Panel.All(x => x.FeedbackId is null))
+                                    {
+                                        <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "ScheduleForm", new { interviewId = i.InterviewId })" data-drawer-title="Change interview">Reschedule or change</button>
+                                        @if (i.HasStarted) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "StopForm", new { interviewId = i.InterviewId, type = "NoShow" })" data-drawer-title="Record a no-show">No-show</button> }
+                                        <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "StopForm", new { interviewId = i.InterviewId, type = "Cancelled" })" data-drawer-title="Cancel interview">Cancel</button>
+                                    }
+                                    @if (!i.HasStarted) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "Invitation", new { interviewId = i.InterviewId })" data-drawer-title="Invitation for the candidate">Invitation text</button> }
+                                }
+                                <a class="btn btn-light btn-sm" href="@Url.Page("/Interviews/Index", "File", new { interviewId = i.InterviewId })"><icon name="calendar" />Calendar file</a>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </section>
+        @if (d.Screenings.Count > 0)
+        {
+            <section class="panel">
+                <div class="panel-head"><h2>Screening</h2></div>
+                @foreach (var x in d.Screenings)
+                {
+                    var (text, kind) = (x.ScreeningType == "Resume" ? ScreeningRow.ResumeOutcomes : ScreeningRow.HrOutcomes)[x.Outcome];
+                    var facts = new (string Name, string? Value)[]
+                    {
+                        ("Education", x.EducationFit), ("Experience", x.ExperienceFit), ("Skills", x.SkillsFit), ("Industry", x.IndustryFit), ("Notice period fits", x.NoticeFit), ("Location fits", x.LocationFit), ("CTC fits", x.CtcFit),
+                        ("Relevant experience", x.RelevantExperience is null ? null : $"{Money.Plain(x.RelevantExperience)} years"), ("Technical suitability", x.TechnicalRating is null ? null : $"{x.TechnicalRating} of 5"), ("Communication", x.CommunicationRating is null ? null : $"{x.CommunicationRating} of 5"),
+                        ("Expected CTC", x.ExpectedCtc is null ? null : Money.Format(x.ExpectedCtc)), ("Notice period", x.NoticeDays is null ? null : $"{x.NoticeDays} days"), ("Preferred location", x.LocationPreference), ("Available from", x.AvailableFrom?.ToString("dd MMM yyyy"))
+                    };
+                    <div class="round">
+                        <div class="round-head"><h3>@(x.ScreeningType == "Resume" ? "Resume screening" : "HR screening")</h3><status kind="@kind" text="@text" /><span class="muted">@x.CreatedByName, @IndianTimeZone.Format(x.CreatedOn)</span></div>
+                        <dl class="scores">@foreach (var f in facts.Where(f => f.Value is not null)) { <div><dt>@f.Name</dt><dd>@f.Value</dd></div> }</dl>
+                        @if (x.CareerInterest is not null) { <p class="round-facts">Interest in this role: @x.CareerInterest</p> }
+                        @if (x.ChangeReason is not null) { <p class="round-facts">Reason for job change: @x.ChangeReason</p> }
+                        <p class="round-facts long-text">@x.Comments</p>
+                    </div>
+                }
+            </section>
+        }
+        <section class="panel">
+            <div class="panel-head"><h2>Activity</h2></div>
+            @if (s.CanWork || s.IsHiringManager)
+            {
+                <form method="post" asp-page-handler="Note" class="note-form" data-single-submit><div class="field"><label for="note">Note</label><textarea class="form-control" id="note" name="note" rows="2" maxlength="2000" required></textarea></div><button class="btn btn-light">Add note</button></form>
+            }
+            <partial name="_Timeline" model="@(new TimelineModel(d.Timeline))" />
+        </section>
+    </div>
+    <div>
+        @if (d.AfterSelection is not null) { <partial name="_AfterSelection" model="d" /> }
+        <section class="panel">
+            <div class="panel-head"><h2>Candidate</h2>@if (openCandidate) { <a asp-page="/Candidates/Details" asp-route-id="@s.CandidateId">@s.CandidateNo</a> } else { <span class="muted">@s.CandidateNo</span> }</div>
+            <dl class="facts">
+                <dt>Resume</dt><dd>@if (p.Resume is null) { @:Not uploaded
+                } else { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "Preview")" data-drawer-title="Resume of @s.FullName" data-drawer-size="wide"><icon name="eye" />Preview resume</button> }</dd>
+                @if (s.CanSeeContact) { <dt>Email</dt><dd>@(p.Email ?? "Not filled in")</dd><dt>Mobile</dt><dd>@(p.Mobile ?? "Not filled in")</dd> }
+                <dt>Current role</dt><dd>@(p.CurrentDesignation is null && p.CurrentCompany is null ? "Not filled in" : string.Join(", ", new[] { p.CurrentDesignation, p.CurrentCompany }.Where(x => x is not null)))</dd>
+                <dt>Experience</dt><dd>@(p.TotalExperience is null ? "Not filled in" : $"{Money.Plain(p.TotalExperience)} years{(p.RelevantExperience is null ? "" : $", {Money.Plain(p.RelevantExperience)} relevant")}")</dd>
+                <dt>Skills</dt><dd>@if (p.Skills.Count == 0) { @:Not filled in
+                } else { <ul class="tag-list">@foreach (var x in p.Skills) { <li>@x</li> }</ul> }</dd>
+                <dt>Education</dt><dd>@(p.Education ?? "Not filled in")</dd>
+                <dt>Location</dt><dd>@(p.CurrentLocation ?? "Not filled in")</dd>
+                @if (s.CanSeeCtc) { <dt>Current CTC</dt><dd>@(p.CurrentCtc is null ? "Not filled in" : Money.Format(p.CurrentCtc))</dd><dt>Expected CTC</dt><dd>@(p.ExpectedCtc is null ? "Not filled in" : Money.Format(p.ExpectedCtc))</dd> }
+                <dt>Notice period</dt><dd>@(p.NoticeDays is null ? "Not filled in" : $"{p.NoticeDays} days")</dd>
+                <dt>Consent</dt><dd>@(p.Consent is null ? "Not recorded" : $"Given {p.Consent.GivenOn:dd MMM yyyy}")</dd>
+            </dl>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Application</h2><status kind="@statusKind" text="@statusText" /></div>
+            <dl class="facts">
+                <dt>Job</dt><dd>@if (Model.Current.Can(Permissions.JobsView) || Model.Current.Can(Permissions.JobsRecruit)) { <a asp-page="/Jobs/Details" asp-route-id="@s.JobId">@s.JobNo</a> } else { @s.JobNo }</dd>
+                <dt>Department</dt><dd>@d.DepartmentName</dd><dt>Hiring manager</dt><dd>@d.RequesterName</dd>
+                <dt>Recruiter</dt><dd>@(d.RecruiterName ?? "Not assigned") @if (s.CanWork && !ApplicationStatus.IsEnded(s.Status)) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "AssignForm")" data-drawer-title="Choose the recruiter">Change</button> }</dd>
+                <dt>Source</dt><dd>@d.SourceName@(d.SourceEmployeeName is null ? "" : $", {d.SourceEmployeeName}")</dd>
+                <dt>Applied</dt><dd>@IndianTimeZone.Format(d.AppliedOn)</dd><dt>In this stage since</dt><dd>@IndianTimeZone.Format(d.StatusOn)</dd>
+                @if (d.StatusNote is not null) { <dt>Last comment</dt><dd class="long-text">@d.StatusNote</dd> }
+            </dl>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>What the job needs</h2></div>
+            <dl class="facts"><dt>Experience</dt><dd>@RequisitionDetailsModel.FormatExperience(d.RequiredMinExperience, d.RequiredMaxExperience)</dd><dt>Qualification</dt><dd>@d.RequiredQualification</dd><dt>Skills</dt><dd>@d.RequiredSkills</dd></dl>
+        </section>
+    </div>
+</div>

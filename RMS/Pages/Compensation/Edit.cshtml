@@ -1,0 +1,36 @@
+@page "{id:int}"
+@model SalaryEditModel
+@{
+    var d = Model.Detail;
+    ViewData["Title"] = Model.Form.BasedOnRevision == 0 ? "Propose salary" : "Revise salary";
+}
+<a class="back-link" asp-page="/Compensation/Details" asp-route-id="@d.Scope.ApplicationId"><icon name="arrow-left" />@d.Scope.FullName</a>
+<page-header title="@ViewData["Title"]" subtitle="@($"{d.Scope.FullName} · {d.Facts.DesignationName} · {d.Facts.DepartmentName}")" />
+<form method="post" class="form-page" data-single-submit data-warn-unsaved>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.BasedOnRevision" />
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Salary</h2>
+            <p>Current CTC: @Money.Format(d.Facts.CurrentCtc)</p><p>Expected CTC: @Money.Format(d.Facts.ExpectedCtc)</p><p>Budget: @Money.Format(d.Scope.BudgetCtc)</p>
+            @if (d.Approved is { } a) { <p>Approved now: @Money.Format(a.ProposedCtc)@(a.BuyoutAmount is null ? "" : $", buyout {Money.Format(a.BuyoutAmount)}"). Anything higher needs approval again.</p> }
+        </div>
+        <div class="form-grid">
+            <field asp-for="Form.ProposedCtc" />
+            <field asp-for="Form.JoiningDate" kind="date" />
+            <field asp-for="Form.BuyoutDays" hint="Leave both empty when nothing is bought out." />
+            <field asp-for="Form.BuyoutAmount" hint="Paid once, in addition to the CTC." />
+            <field asp-for="Form.Justification" kind="textarea" rows="4" wide="true" />
+        </div>
+    </section>
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Breakdown</h2><p>Amounts a year. Calculate fills them by the rules under Masters, Salary components. You can change them, as long as they add up to the CTC.</p><button class="btn btn-light btn-sm" asp-page-handler="Calculate"><icon name="refresh-cw" />Calculate</button></div>
+        <div class="form-grid">
+            @for (var i = 0; i < Model.Form.Lines.Count; i++)
+            {
+                var l = Model.Form.Lines[i];
+                <div class="field"><input type="hidden" name="Form.Lines[@i].Code" value="@l.Code" /><label for="line_@i">@l.Name (₹)</label><input class="form-control" id="line_@i" name="Form.Lines[@i].Amount" value="@Money.Plain(l.Amount)" inputmode="decimal" aria-describedby="line_@(i)_hint" /><div class="field-hint" id="line_@(i)_hint">@l.Rule</div><div class="field-error">@Html.ValidationMessage($"Form.Lines[{i}].Amount")</div></div>
+            }
+        </div>
+    </section>
+    <div class="form-actions"><button class="btn btn-primary" asp-page="/Compensation/Edit" asp-route-id="@d.Scope.ApplicationId"><icon name="send" />Submit salary</button><a class="btn btn-light" asp-page="/Compensation/Details" asp-route-id="@d.Scope.ApplicationId">Cancel</a></div>
+</form>

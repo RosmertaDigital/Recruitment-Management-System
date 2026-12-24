@@ -1,0 +1,31 @@
+@page
+@model JoiningModel
+@{ ViewData["Title"] = "Joining"; }
+<page-header title="Joining" subtitle="Candidates who accepted their offer, up to the first working day.">@if (Model.Current.Can(Permissions.JoiningManage)) { <a class="btn btn-light" asp-page="/Joining/Handover"><icon name="send" />Handover to HRMS</a> }</page-header>
+<section class="panel">
+    <partial name="_SelectionToolbar" model="Model.Toolbar" />
+    @if (Model.Items.Total == 0) { <partial name="_Empty" model="Model.Empty" /> }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Candidate</th><th>Job</th><th>Joining date</th><th>Status</th><th>Documents</th><th>Checklist</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Items.Items)
+                    {
+                        var (text, kind) = JoiningStatus.Display[a.Joining!];
+                        var isPlanned = a.Joining == JoiningStatus.Planned;
+                        var isDue = isPlanned && a.JoiningDate <= IndianTimeZone.Today;
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="/Joining/Details" asp-route-id="@a.ApplicationId"><strong>@a.FullName</strong></a><span class="nowrap">@a.ApplicationNo</span></div></td><td><div class="cell-stack cell-wide"><span class="ink">@a.JobTitle</span><span>@a.DepartmentName</span></div></td>
+                            <td><div class="cell-stack"><span class="ink nowrap">@a.JoiningDate?.ToString("dd MMM yyyy")</span>@if (isPlanned) { <span>@(a.DateConfirmed ? "Confirmed" : "Not confirmed")</span> }</div></td>
+                            <td><status kind="@(isDue ? "warning" : kind)" text="@(isDue ? "To confirm" : text)" /></td>
+                            <td>@(a.Missing == 0 ? "Complete" : $"{a.Missing} not verified")</td><td>@(a.ItemsOpen == 0 ? "Complete" : $"{a.ItemsOpen} open")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

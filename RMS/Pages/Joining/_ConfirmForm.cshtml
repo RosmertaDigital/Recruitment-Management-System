@@ -1,0 +1,24 @@
+@model JoiningDetailsModel
+@{ var d = Model.Detail; var isStopped = d.IsBlocked && !d.Scope.CanOverrideJoining; }
+<form method="post" asp-page-handler="Confirm" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Confirm.JoiningId" /><input type="hidden" asp-for="Confirm.RowVersion" />
+    @if (d.IsBlocked)
+    {
+        <div class="alert alert-danger"><div><strong>Required documents are not verified</strong><ul>@foreach (var x in d.OpenDocuments) { <li>@x.TypeName: @DocumentStatus.Display[x.Status].Text.ToLowerInvariant()</li> }</ul></div></div>
+    }
+    @if (isStopped) { <p>Complete the documents first. The HR Head can confirm the joining without them.</p> }
+    else
+    {
+        <p>The position is filled and the application ends. This cannot be undone.</p>
+        <field asp-for="Confirm.JoinedOn" kind="date" hint="The day the person came to work." />
+        @if (d.IsBlocked)
+        {
+            <field asp-for="Confirm.Override" kind="switch" />
+            <field asp-for="Confirm.OverrideReason" kind="textarea" required="true" hint="Stays in the history of the application." />
+        }
+        @if (d.Items.Any(i => i.DoneOn is null)) { <p class="muted">@d.Items.Count(i => i.DoneOn is null) checklist items are still open. They can be completed later.</p> }
+        <field asp-for="Confirm.Note" kind="textarea" />
+        <div class="drawer-actions"><button class="btn btn-primary">Confirm joining</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+    }
+</form>

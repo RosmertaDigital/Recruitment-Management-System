@@ -1,0 +1,75 @@
+@page "{id:int}"
+@model VerificationDetailsModel
+@{
+    var d = Model.Detail;
+    var s = d.Scope;
+    ViewData["Title"] = $"Verification of {s.FullName}";
+    string Form(string what) => Url.Page(null, "ResultForm", new { what })!;
+    var canRefer = d.IsOpen && s.CanManageBgv;
+}
+<a class="back-link" asp-page="/Verification/Index"><icon name="arrow-left" />Background verification</a>
+<page-header title="@s.FullName" subtitle="@($"Background verification · {s.JobTitle} · {s.ApplicationNo}")">
+    @if (s.CanRead) { <a class="btn btn-light" asp-page="/Applications/Details" asp-route-id="@s.ApplicationId">Application</a> }
+    @if (d.CanReopen) { <button type="button" class="btn btn-light" data-drawer="@Form("Reopen")" data-drawer-title="Reopen verification"><icon name="rotate-ccw" />Reopen</button> }
+    @if (d.CanAccept) { <button type="button" class="btn btn-primary" data-drawer="@Form("Exception")" data-drawer-title="Accept with exception"><icon name="shield-check" />Accept with exception</button> }
+    @if (d.CanWork) { <button type="button" class="btn btn-primary" data-drawer="@Form("Complete")" data-drawer-title="Complete verification"><icon name="check" />Complete</button> }
+</page-header>
+@if (!d.IsOpen) { <section class="panel next-step"><icon name="info" /><div><strong>Nothing can be changed</strong>The application is now: @ApplicationStatus.Display[s.Status].Text.ToLowerInvariant().</div></section> }
+<div class="split split-wide">
+    <div>
+        @if (d.Check is not { } check)
+        {
+            <section class="panel">
+                <partial name="_Empty" model="@(new EmptyModel("shield-check", "Not started", "Starting adds the usual checks. The result does not stop the offer by itself."))" />
+                @if (d.CanStart) { <form method="post" asp-page-handler="Start" class="note-form" data-single-submit><div class="field"><label for="agency">Agency, if one is used</label><input class="form-control" id="agency" name="agency" maxlength="150" /></div><button class="btn btn-primary">Start verification</button></form> }
+            </section>
+        }
+        else
+        {
+            var (text, kind) = VerificationStatus.Display[check.Status];
+            <section class="panel">
+                <div class="panel-head"><div><h2>Checks</h2><p>Started by @check.CreatedByName, @IndianTimeZone.Format(check.CreatedOn)@(check.Agency is null ? "" : $" · {check.Agency}")</p></div><status kind="@kind" text="@text" /></div>
+                @foreach (var i in check.Items)
+                {
+                    <div class="round">
+                        <div class="round-head"><h3>@i.CheckName</h3><status kind="@VerificationStatus.Items[i.Status].Kind" text="@VerificationStatus.Items[i.Status].Text" />@if (d.CanWork) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "FindingForm", new { itemId = i.ItemId })" data-drawer-title="@i.CheckName">Update</button> }</div>
+                        @foreach (var f in i.Findings)
+                        {
+                            <div class="feedback"><div class="round-head"><strong>@VerificationStatus.Items[f.Status].Text</strong><span class="muted">@f.CreatedByName, @IndianTimeZone.Format(f.CreatedOn)</span></div><p>@f.Comments</p>@if (f.FileId is not null) { <a class="attached" target="_blank" rel="noopener" href="@Url.Page(null, "File", new { fileId = f.FileId })"><icon name="file-text" />@f.FileName</a> }</div>
+                        }
+                    </div>
+                }
+                @if (d.CanWork) { <p class="panel-note"><button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "CheckForm")" data-drawer-title="Add a check"><icon name="plus" />Add check</button></p> }
+            </section>
+        }
+        <section class="panel">
+            <div class="panel-head"><h2>Reference checks</h2>@if (canRefer) { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "ReferenceForm")" data-drawer-title="Add a reference"><icon name="plus" />Add reference</button> }</div>
+            @if (d.References.Count == 0) { <p class="panel-body muted">No references yet.</p> }
+            @foreach (var r in d.References)
+            {
+                <div class="round">
+                    <div class="round-head"><h3>@r.RefereeName</h3><status kind="@VerificationStatus.References[r.Status].Kind" text="@VerificationStatus.References[r.Status].Text" />@if (r.Outcome is not null) { <status kind="@VerificationStatus.Outcomes[r.Outcome].Kind" text="@VerificationStatus.Outcomes[r.Outcome].Text" /> }
+                        @if (canRefer && r.Status != "Completed") { <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "OutcomeForm", new { referenceId = r.ReferenceCheckId })" data-drawer-title="Reference from @r.RefereeName">Record result</button> }</div>
+                    <p class="round-facts">@r.Relationship, @r.Organization · @r.Contact</p>
+                    @if (r.Comments is not null) { <p class="round-facts long-text">@r.Comments</p><p class="round-facts">@r.CheckedByName, @IndianTimeZone.Format(r.CheckedOn)</p> }
+                </div>
+            }
+        </section>
+    </div>
+    <div>
+        @if (d.Check?.Decisions.Count > 0)
+        {
+            <section class="panel"><div class="panel-head"><h2>Results</h2></div><ul class="row-list">@foreach (var x in d.Check.Decisions) { <li><div><strong>@VerificationStatus.Decisions[x.Decision].Text</strong><p class="long-text">@x.Comments</p><span>@x.CreatedByName, @IndianTimeZone.Format(x.CreatedOn)</span></div></li> }</ul></section>
+        }
+        <section class="panel">
+            <div class="panel-head"><h2>Documents of the candidate</h2></div>
+            @if (d.Documents.Count == 0) { <p class="panel-body muted">Nothing uploaded that you can open.</p> }
+            <ul class="row-list">
+                @foreach (var x in d.Documents)
+                {
+                    <li><div><strong>@x.TypeName</strong><span>@DocumentStatus.Display[x.Status].Text</span>@foreach (var f in x.Current!.Files) { <a class="attached" target="_blank" rel="noopener" href="@Url.Page(null, "Document", new { fileId = f.FileId })"><icon name="file-text" />@f.FileName</a> }</div></li>
+                }
+            </ul>
+        </section>
+    </div>
+</div>

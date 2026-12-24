@@ -1,0 +1,10 @@
+@model OpenApprovalsModel
+<form method="post" asp-page-handler="Reassign" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <p>Use this when the approver has left or is away. The original approver stays in the history.</p>
+    <input type="hidden" asp-for="Form.TaskId" />
+    <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Form.EmployeeId", "New approver", Model.Form.EmployeeId, Model.Form.EmployeeLabel, "They need an RMS login.", Required: true))" />
+    <input type="hidden" asp-for="Form.EmployeeLabel" data-picker-label="Form.EmployeeId" />
+    <field asp-for="Form.Reason" kind="textarea" />
+    <div class="drawer-actions"><button class="btn btn-primary">Change approver</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

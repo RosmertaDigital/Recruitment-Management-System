@@ -1,0 +1,16 @@
+@model RMS.Libraries.Interviews.PanelRow
+@if (Model.FeedbackId is not null && !Model.IsHidden)
+{
+    var (text, kind) = InterviewNames.Recommendations[Model.Recommendation!];
+    <div class="feedback">
+        <div class="round-head"><strong>@Model.EmployeeName</strong><status kind="@kind" text="@text" /><span class="muted">@IndianTimeZone.Format(Model.SubmittedOn)</span></div>
+        <dl class="scores">@foreach (var s in Model.Scores) { <div><dt>@s.CriterionName</dt><dd>@s.Rating of 5</dd></div> }</dl>
+        @if (Model.Strengths is not null) { <p><strong>Strengths:</strong> @Model.Strengths</p> }
+        @if (Model.Concerns is not null) { <p><strong>Concerns:</strong> @Model.Concerns</p> }
+        <p>@Model.Comments</p>
+    </div>
+}
+else
+{
+    <p class="round-facts">@Model.EmployeeName: @(Model.IsHidden ? "feedback given. You can read it after you submit your own." : Model.IsMandatory ? "feedback not given yet" : "no feedback, optional")</p>
+}

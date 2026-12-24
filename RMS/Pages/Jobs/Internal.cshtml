@@ -1,0 +1,38 @@
+@page
+@model InternalOpeningsModel
+@{ ViewData["Title"] = "Internal openings"; }
+<page-header title="Internal openings" subtitle="Jobs open to people who already work here. Refer someone you know, or speak to HR if one interests you." />
+<section class="panel">
+    @if (Model.Items is null || Model.Items.Total == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("megaphone", Model.Query.Search is null ? "No internal openings now" : "Nothing matches", Model.Query.Search is null ? "Jobs appear here when HR opens them to employees." : "Try a different search."))" />
+    }
+    else
+    {
+        <form method="get" class="toolbar" data-auto-submit>
+            <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by title, skill or location" aria-label="Search internal openings" /></div>
+            <button class="btn btn-light">Search</button>
+        </form>
+        <ul class="openings">
+            @foreach (var j in Model.Items.Items)
+            {
+                <li>
+                    <details>
+                        <summary>
+                            <div><strong>@j.JobTitle</strong><span>@string.Join(" · ", new[] { j.DepartmentName, j.LocationName, j.EmploymentTypeName, RequisitionDetailsModel.FormatExperience(j.MinExperience, j.MaxExperience) }.Where(x => x is not null))</span></div>
+                            <span class="muted">Open since @IndianTimeZone.FromUtc(j.OpenedOn).ToString("dd MMM yyyy")</span>
+                        </summary>
+                        <dl class="facts facts-wide">
+                            <dt>Job number</dt><dd>@j.JobNo</dd>
+                            <dt>Qualification</dt><dd>@j.Qualification</dd>
+                            <dt>Skills</dt><dd>@j.Skills</dd>
+                            <dt>Description</dt><dd class="long-text">@j.JobDescription</dd>
+                        </dl>
+                        @if (Model.Current.EmployeeId is not null) { <p class="panel-body"><a class="btn btn-primary btn-sm" asp-page="/Referrals/Refer" asp-route-id="@j.JobId"><icon name="user-plus" />Refer someone</a></p> }
+                    </details>
+                </li>
+            }
+        </ul>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

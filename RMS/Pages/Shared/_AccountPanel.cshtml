@@ -1,0 +1,20 @@
+@* The brand side of the pages outside the application: sign-in, change password, candidate upload and errors.
+   A page for candidates sets its own PanelTitle and PanelText. The drawing is the chip and arc of the logo, enlarged and in shades of the logo blue. *@
+<aside class="account-panel">
+    <svg class="account-art" viewBox="0 0 800 900" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+        <defs><clipPath id="chip"><rect width="720" height="600" rx="60" /></clipPath></defs>
+        <g transform="translate(300 410) rotate(30)">
+            <g clip-path="url(#chip)">
+                <path class="tile" d="M0 0h170v110H0zM180 0h170v110H180zM360 0h130v110H360zM500 0h220v110H500zM0 120h230v110H0zM0 380h230v100H0zM0 490h350v110H0zM240 120h250v360H240zM500 290h220v190H500zM360 490h360v110H360z" />
+                <path class="tile-light" d="M0 240h230v130H0z" />
+                <path class="tile-gold" d="M500 120h220v160H500z" />
+                <path class="track" d="M240 230h90v60M490 370h-90v-60" />
+            </g>
+        </g>
+        <path class="arc" d="M-40 850C130 520 430 316 620 344C760 366 792 500 730 660C742 520 712 424 604 404C430 374 170 560-40 850Z" />
+    </svg>
+    <div class="account-message">
+        <p class="account-title">@(ViewData["PanelTitle"] ?? "Every hire, from the first request to the first working day.")</p>
+        <p class="account-text">@(ViewData["PanelText"] ?? "Requisitions, approvals, interviews, offers and joining for the companies of Rosmerta Group.")</p>
+    </div>
+</aside>

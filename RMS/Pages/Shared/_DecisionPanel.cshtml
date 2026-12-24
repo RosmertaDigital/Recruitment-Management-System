@@ -1,0 +1,13 @@
+@model DecisionPanelModel
+<section class="panel decision">
+    <div class="panel-head"><div><h2>Your decision on @Model.What</h2><p>HR sees your comments. They are required when you reject or send back.</p></div></div>
+    <form method="post">
+        <input type="hidden" name="Decision.TaskId" value="@Model.TaskId" />
+        <div class="field"><label for="decision_@Model.TaskId">Comments</label><textarea class="form-control" id="decision_@Model.TaskId" name="Decision.Comments" rows="3" maxlength="1000"></textarea></div>
+        <div class="decision-actions">
+            <button class="btn btn-primary" asp-page-handler="Decide" asp-route-decision="Approve"><icon name="check" />Approve</button>
+            <button class="btn btn-light" asp-page-handler="Decide" asp-route-decision="SendBack"><icon name="undo-2" />Send back</button>
+            <button class="btn btn-light" asp-page-handler="Decide" asp-route-decision="Reject" data-confirm="@Model.RejectText" data-confirm-title="Reject @Model.What?" data-confirm-button="Reject" data-confirm-kind="danger"><icon name="x" />Reject</button>
+        </div>
+    </form>
+</section>

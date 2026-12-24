@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.vscode/
+.local/
+artifacts/
+TestResults/
+*.user
+*.pfx
+*.log
+# Machine-specific settings hold the development connection string. Never commit them.
+appsettings.*.Local.json
+appsettings.Local.json
+# Notes that must not be published. They exist only on the maintainer's computer.
+docs/internal/

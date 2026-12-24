@@ -1,0 +1,59 @@
+@model WorkflowStepModel
+@using RMS.Libraries.Approvals
+@{
+    var s = Model.Step;
+    var p = $"Form.Steps[{Model.Key}]";
+    var id = $"step_{Model.Key}";
+    var conditions = s.Conditions.Concat(Enumerable.Repeat(new WorkflowConditionForm(), 3)).Take(Math.Max(3, s.Conditions.Count)).ToList();
+}
+<section class="panel form-section" data-repeat-item>
+    <input type="hidden" name="Form.Steps.Index" value="@Model.Key" />
+    <div class="form-section-text">
+        <h2>Step</h2><p>Steps run in order. Give two steps the same order to ask both people at the same time.</p>
+        <button type="button" class="btn btn-light btn-sm" data-repeat-remove><icon name="trash-2" />Remove step</button>
+    </div>
+    <div class="form-grid">
+        <div class="field"><label for="@(id)_name">Step name</label><input class="form-control" id="@(id)_name" name="@(p).StepName" value="@s.StepName" maxlength="100" /><div class="field-error">@Html.ValidationMessage(p + ".StepName")</div></div>
+        <div class="field"><label for="@(id)_no">Order</label><input class="form-control" id="@(id)_no" name="@(p).StepNo" value="@s.StepNo" type="number" min="1" max="20" /><div class="field-error">@Html.ValidationMessage(p + ".StepNo")</div></div>
+        <div class="field field-wide">
+            <label for="@(id)_type">Approver</label>
+            <select class="form-select" id="@(id)_type" name="@(p).ApproverType">
+                <option value="">Select</option>
+                @foreach (var (key, label) in ApproverTypes.Labels) { <option value="@key" selected="@(key == s.ApproverType)">@label</option> }
+            </select>
+            <div class="field-error">@Html.ValidationMessage(p + ".ApproverType")</div>
+        </div>
+        <div class="field field-wide" data-show-when="ApproverType=Role">
+            <label for="@(id)_role">Role that approves</label>
+            <select class="form-select" id="@(id)_role" name="@(p).ApproverRoleId"><option value="">Select</option>@foreach (var r in Model.Page.Roles) { <option value="@r.Id" selected="@(r.Id == s.ApproverRoleId)">@r.Name</option> }</select>
+            <div class="field-error">@Html.ValidationMessage(p + ".ApproverRoleId")</div>
+        </div>
+        <fieldset class="field field-wide conditions">
+            <legend>Only when</legend>
+            <div class="field-hint">Leave empty for a step that always applies.</div>
+            @for (var n = 0; n < conditions.Count; n++)
+            {
+                var c = conditions[n];
+                var q = $"{p}.Conditions[{n}]";
+                <div class="condition">
+                    <select class="form-select" name="@(q).FactCode" aria-label="Condition @(n + 1)"><option value="">No condition</option>@foreach (var f in Model.Page.Type.Facts) { <option value="@f.Code" selected="@(f.Code == c.FactCode)">@f.Label</option> }</select>
+                    <select class="form-select" name="@(q).Operator" aria-label="Comparison @(n + 1)">@foreach (var (key, label) in ApprovalRules.OperatorLabels) { <option value="@key" selected="@(key == c.Operator)">@label</option> }</select>
+                    <input class="form-control" name="@(q).ComparedValue" value="@Model.Page.ShowValue(c)" maxlength="60" list="conditionValues" placeholder="Value" aria-label="Value @(n + 1)" />
+                    <div class="field-error">@Html.ValidationMessage(q + ".ComparedValue")</div>
+                </div>
+            }
+            <select class="form-select" name="@(p).MatchAll" aria-label="With several conditions">
+                <option value="false" selected="@(!s.MatchAll)">Any one of the conditions is enough</option>
+                <option value="true" selected="@s.MatchAll">All conditions must be true</option>
+            </select>
+        </fieldset>
+        <div class="field"><label for="@(id)_remind">Remind every (days)</label><input class="form-control" id="@(id)_remind" name="@(p).ReminderDays" value="@s.ReminderDays" type="number" min="1" max="60" /><div class="field-hint">Leave empty for no reminders.</div><div class="field-error">@Html.ValidationMessage(p + ".ReminderDays")</div></div>
+        <div class="field"><label for="@(id)_escalate">Escalate after (days)</label><input class="form-control" id="@(id)_escalate" name="@(p).EscalationDays" value="@s.EscalationDays" type="number" min="1" max="90" /><div class="field-error">@Html.ValidationMessage(p + ".EscalationDays")</div></div>
+        <div class="field">
+            <label for="@(id)_to">Escalate to</label>
+            <select class="form-select" id="@(id)_to" name="@(p).EscalationRoleId"><option value="">Nobody</option>@foreach (var r in Model.Page.Roles) { <option value="@r.Id" selected="@(r.Id == s.EscalationRoleId)">@r.Name</option> }</select>
+            <div class="field-hint">They are told about the delay. The approver stays the same.</div>
+            <div class="field-error">@Html.ValidationMessage(p + ".EscalationRoleId")</div>
+        </div>
+    </div>
+</section>

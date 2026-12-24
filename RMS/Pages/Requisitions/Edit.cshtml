@@ -1,0 +1,97 @@
+@page "{id:int?}"
+@model RequisitionEditModel
+@using RMS.Libraries.Requisitions
+@{
+    var isNew = Model.Form.RequisitionId == 0;
+    ViewData["Title"] = isNew ? "Raise requisition" : "Edit requisition";
+    var types = new[] { new SelectListItem("New position", HiringTypes.New), new SelectListItem("Replacement", HiringTypes.Replacement) };
+}
+<a class="back-link" asp-page="/Requisitions/Index"><icon name="arrow-left" />Requisitions</a>
+<page-header title="@(isNew ? "Raise requisition" : "Edit requisition")" subtitle="@($"{Model.Current.Company!.CompanyName}. You can save a draft at any time and complete it later.")" />
+<form method="post" enctype="multipart/form-data" class="form-page" data-single-submit data-warn-unsaved>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.RequisitionId" /><input type="hidden" asp-for="Form.RowVersion" />
+
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Hiring need</h2><p>The hiring type decides who approves.</p></div>
+        <div class="form-grid">
+            <field asp-for="Form.HiringType" kind="select" items="types" empty-text="" />
+            @if (Model.CanRaiseForOthers)
+            {
+                <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Form.RequesterEmployeeId", "Requested by", Model.Form.RequesterEmployeeId, Model.Form.RequesterLabel, "The hiring manager. Their reporting manager approves first.", Required: true))" />
+                <input type="hidden" asp-for="Form.RequesterLabel" data-picker-label="Form.RequesterEmployeeId" />
+            }
+            else
+            {
+                <div class="field"><label for="requester">Requested by</label><input class="form-control" id="requester" value="@(Model.Form.RequesterLabel ?? "Your login is not linked to an employee")" disabled /></div>
+            }
+            <div class="field-wide form-grid" data-show-when="Form.HiringType=Replacement">
+                <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Form.ReplacedEmployeeId", "Employee being replaced", Model.Form.ReplacedEmployeeId, Model.Form.ReplacedLabel, "People who have already left are included.", Url.Page("/Requisitions/Lookup", new { replacement = true })))" />
+                <input type="hidden" asp-for="Form.ReplacedLabel" data-picker-label="Form.ReplacedEmployeeId" />
+                <field asp-for="Form.LastWorkingDate" kind="date" hint="The date in the employee record is used when there is one." />
+            </div>
+        </div>
+    </section>
+
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Position</h2><p>Where the new person will work.</p></div>
+        <div class="form-grid">
+            <field asp-for="Form.DepartmentId" kind="select" items="@(Model.Options("departments"))" />
+            <field asp-for="Form.DesignationId" kind="select" items="@(Model.Options("designations"))" />
+            <field asp-for="Form.LocationId" kind="select" items="@(Model.Options("locations"))" />
+            <field asp-for="Form.EmploymentTypeId" kind="select" items="@(Model.Options("employment-types"))" />
+            <field asp-for="Form.GradeId" label="Grade (optional)" kind="select" items="@(Model.Options("grades"))" />
+            <field asp-for="Form.BusinessUnitId" label="Business unit (optional)" kind="select" items="@(Model.Options("business-units"))" />
+            <field asp-for="Form.CostCentreId" label="Cost centre (optional)" kind="select" items="@(Model.Options("cost-centres"))" />
+            <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Form.PositionManagerId", "Will report to (optional)", Model.Form.PositionManagerId, Model.Form.PositionManagerLabel, null, Url.Page("/Requisitions/Lookup")))" />
+            <input type="hidden" asp-for="Form.PositionManagerLabel" data-picker-label="Form.PositionManagerId" />
+        </div>
+    </section>
+
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Vacancies and budget</h2><p>The total is the budget per vacancy times the number of vacancies.</p></div>
+        <div class="form-grid">
+            <div data-show-when="Form.HiringType=New"><field asp-for="Form.Vacancies" /></div>
+            <field asp-for="Form.BudgetCtc" placeholder="1200000" />
+        </div>
+    </section>
+
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Candidate profile</h2><p>What the person needs to bring, and what they will do.</p></div>
+        <div class="form-grid">
+            <field asp-for="Form.MinExperience" />
+            <field asp-for="Form.MaxExperience" label="Maximum experience (years, optional)" />
+            <div class="field field-wide">
+                <label for="Form_JobDescriptionId">Standard job description</label>
+                <select asp-for="Form.JobDescriptionId" asp-items="@(Model.Options("job-descriptions"))" class="form-select" data-fill-from="@Url.Content("~/Requisitions/Edit?handler=Template")" aria-describedby="template_hint"><option value="">None</option></select>
+                <div class="field-hint" id="template_hint">Fills the empty fields below. You can change the text afterwards.</div>
+                <div class="field-error"><span asp-validation-for="Form.JobDescriptionId"></span></div>
+            </div>
+            <field asp-for="Form.Qualification" wide="true" />
+            <field asp-for="Form.Skills" wide="true" hint="Separate with commas." />
+            <field asp-for="Form.JobDescription" kind="textarea" rows="10" wide="true" />
+            <div class="field field-wide">
+                <label for="File">Or attach a job description</label>
+                @if (Model.Form.JdFileName is not null)
+                {
+                    <p class="attached"><icon name="file-text" />@Model.Form.JdFileName</p>
+                }
+                <input type="file" id="File" name="File" class="form-control" accept=".pdf,.docx" aria-describedby="File_hint" />
+                <div class="field-hint" id="File_hint">PDF or Word (.docx), up to 5 MB.@(Model.Form.JdFileName is null ? "" : " A new file replaces the attached one.")</div>
+                <div class="field-error">@Html.ValidationMessage("Form.File")</div>
+            </div>
+            @if (Model.Form.JdFileName is not null) { <field asp-for="Form.RemoveFile" kind="switch" wide="true" /> }
+        </div>
+    </section>
+
+    <section class="panel form-section">
+        <div class="form-section-text"><h2>Justification</h2><p>Approvers read this first.</p></div>
+        <div class="form-grid"><field asp-for="Form.Justification" kind="textarea" rows="5" wide="true" /></div>
+    </section>
+
+    <div class="form-actions">
+        <button class="btn btn-primary" asp-page-handler="Submit"><icon name="send" />Submit for approval</button>
+        <button class="btn btn-light" asp-page-handler="Draft"><icon name="save" />@(isNew ? "Save draft" : "Save changes")</button>
+        <a class="btn btn-link" href="@(isNew ? Url.Page("/Requisitions/Index") : Url.Page("/Requisitions/Details", new { id = Model.Form.RequisitionId }))">Cancel</a>
+    </div>
+</form>

@@ -1,0 +1,16 @@
+@page
+@model HierarchyModel
+@{ ViewData["Title"] = "Reporting hierarchy"; }
+<page-header title="Reporting hierarchy" subtitle="@($"Who reports to whom in {Model.Current.Company!.CompanyName}. Active employees only.")">
+    <a class="btn btn-light" asp-page="/Employees/Index"><icon name="users" />View as list</a>
+</page-header>
+<section class="panel tree-panel">
+    @if (Model.Nodes.Count == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("git-fork", "No one to show yet", "Add employees and choose their reporting managers to build the hierarchy."))" />
+    }
+    else
+    {
+        <partial name="_HierarchyNodes" model="Model" />
+    }
+</section>

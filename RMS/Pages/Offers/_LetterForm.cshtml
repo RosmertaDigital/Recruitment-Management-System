@@ -1,0 +1,13 @@
+@model OfferDetailsModel
+@{ var isNew = Model.Letter.LetterId == 0; }
+<form method="post" enctype="multipart/form-data" asp-page-handler="Letter" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Letter.LetterId" /><input type="hidden" asp-for="Letter.RowVersion" /><input type="hidden" asp-for="Letter.LetterType" />
+    @if (!isNew) { <p>A new version uses the salary that is approved now, and needs authorization again. The earlier version stays in the history.</p> }
+    <field asp-for="Letter.Source" kind="select" empty-text="" items="@(new[] { new SelectListItem("Template", "Generated"), new SelectListItem("My own PDF", "Uploaded") })" />
+    <div data-show-when="Letter.Source=Generated"><field asp-for="Letter.TemplateId" kind="select" required="true" items="@Model.Templates.Select(t => new SelectListItem(t.Name, t.Id.ToString()))" hint="@(Model.Templates.Count == 0 ? "There is no active template for this letter. Upload a PDF, or ask for a template." : null)" /></div>
+    <div data-show-when="Letter.Source=Uploaded"><div class="field"><label for="upload">PDF file</label><input class="form-control" type="file" id="upload" name="Letter.File" accept=".pdf" /><div class="field-hint">Up to 5 MB. The approver checks that it states the approved salary and joining date.</div><div class="field-error">@Html.ValidationMessage("Letter.File")</div></div></div>
+    <field asp-for="Letter.ValidUntil" kind="date" />
+    @if (!isNew) { <field asp-for="Letter.ChangeNote" kind="textarea" required="true" /> }
+    <div class="drawer-actions"><button class="btn btn-primary">Save draft</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

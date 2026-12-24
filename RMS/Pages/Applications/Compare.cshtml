@@ -1,0 +1,43 @@
+@page
+@model CompareModel
+@{
+    ViewData["Title"] = "Compare candidates";
+    var all = Model.Items;
+    var job = all[0].Detail.Scope;
+    var criteria = all.SelectMany(c => c.Ratings.Keys).Distinct().ToList();
+    var seesCtc = all.Any(c => c.Detail.Scope.CanSeeCtc);
+    string Best(decimal? value, IEnumerable<decimal?> values) => value is not null && values.Count(v => v is not null) > 1 && value == values.Max() ? "is-best" : "";
+    (string Name, Func<ComparedCandidate, string?> Value)[] facts =
+    [
+        ("Stage", c => ApplicationStatus.Display[c.Detail.Pipeline].Text),
+        ("Current role", c => string.Join(", ", new[] { c.Detail.Candidate.CurrentDesignation, c.Detail.Candidate.CurrentCompany }.Where(x => x is not null))),
+        ("Total experience", c => c.Detail.Candidate.TotalExperience is { } x ? $"{Money.Plain(x)} years" : null),
+        ("Relevant experience", c => c.Detail.Candidate.RelevantExperience is { } x ? $"{Money.Plain(x)} years" : null),
+        ("Skills", c => string.Join(", ", c.Detail.Candidate.Skills)),
+        ("Education", c => c.Detail.Candidate.Education),
+        ("Notice period", c => c.Detail.Candidate.NoticeDays is { } x ? $"{x} days" : null),
+        ("Location", c => c.Detail.Candidate.CurrentLocation)
+    ];
+}
+<a class="back-link" href="@Url.Page("/Applications/Index", new { job.JobId })"><icon name="arrow-left" />Applications</a>
+<page-header title="Compare candidates" subtitle="@($"{job.JobTitle} · {job.JobNo}")" />
+<section class="panel compare-wrap">
+    <table class="compare">
+        <thead><tr><th><span class="visually-hidden">What</span></th>@foreach (var c in all) { <th scope="col"><a asp-page="/Applications/Details" asp-route-id="@c.Detail.Scope.ApplicationId">@c.Detail.Scope.FullName</a><br /><span class="muted">@c.Detail.Scope.ApplicationNo</span></th> }</tr></thead>
+        <tbody>
+            <tr class="group-row"><th colspan="@(all.Count + 1)">Profile</th></tr>
+            @foreach (var (name, value) in facts) { <tr><th scope="row">@name</th>@foreach (var c in all) { <td>@(value(c) is { Length: > 0 } text ? text : "Not filled in")</td> }</tr> }
+            @if (seesCtc) { <tr><th scope="row">Expected CTC</th>@foreach (var c in all) { <td>@(c.Detail.Candidate.ExpectedCtc is { } x ? Money.Format(x) : "Not filled in")</td> }</tr> }
+            <tr class="group-row"><th colspan="@(all.Count + 1)">Interviews</th></tr>
+            <tr><th scope="row">Rounds completed</th>@foreach (var c in all) { <td>@c.Detail.Rounds.Count(r => r.IsDone) of @c.Detail.Rounds.Count</td> }</tr>
+            <tr><th scope="row">Average rating</th>@foreach (var c in all) { <td class="@Best(c.AverageRating, all.Select(x => x.AverageRating))">@(c.AverageRating is null ? "No feedback" : $"{c.AverageRating:0.0} of 5")</td> }</tr>
+            @foreach (var name in criteria)
+            {
+                var values = all.Select(c => c.Ratings.TryGetValue(name, out var v) ? v : (decimal?)null).ToList();
+                <tr><th scope="row">@name</th>@foreach (var v in values) { <td class="@Best(v, values)">@(v is null ? "Not rated" : $"{v:0.0}")</td> }</tr>
+            }
+            <tr><th scope="row">Interviewers say</th>@foreach (var c in all) { <td>@(c.Recommendations.Count == 0 ? "No feedback" : string.Join(", ", c.Recommendations.Select(r => $"{InterviewNames.Recommendations[r.Key].Text} ({r.Value})")))</td> }</tr>
+            <tr><th scope="row">Final recommendation</th>@foreach (var c in all) { <td>@(c.Detail.Selections.FirstOrDefault() is { } x ? $"{SelectionRow.Text(x.Recommendation)} ({(x.Status == "Pending" ? "waiting for HR" : x.Status.ToLowerInvariant())})" : "None yet")</td> }</tr>
+        </tbody>
+    </table>
+</section>

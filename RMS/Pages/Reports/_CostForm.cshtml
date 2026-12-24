@@ -1,0 +1,13 @@
+@model CostsModel
+<form method="post" asp-page-handler="Save" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.CostId" /><input type="hidden" asp-for="Form.RowVersion" />
+    <field asp-for="Form.CostTypeId" kind="select" items="@(Model.Types.Select(t => new SelectListItem(t.Name, t.Id.ToString())))" />
+    <field asp-for="Form.CostDate" kind="date" />
+    <field asp-for="Form.Amount" hint="Without separators, for example 25000." />
+    <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Form.JobId", "Job", Model.Form.JobId, Model.Form.JobLabel, "Leave empty when the cost is for the company as a whole, such as a portal subscription.", Url.Page("/Reports/Costs", "Jobs")))" />
+    <input type="hidden" asp-for="Form.JobLabel" data-picker-label="Form.JobId" />
+    <field asp-for="Form.RecruitmentSourceId" kind="select" items="@(Model.Sources.Select(s => new SelectListItem(s.Name, s.Id.ToString())))" empty-text="Not for one source" />
+    <field asp-for="Form.Description" hint="For example the name of the agency and the invoice number." />
+    <div class="drawer-actions"><button class="btn btn-primary">Save cost</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

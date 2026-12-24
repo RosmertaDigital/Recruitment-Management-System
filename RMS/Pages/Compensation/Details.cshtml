@@ -1,0 +1,119 @@
+@page "{id:int}"
+@model CompensationDetailsModel
+@{
+    var d = Model.Detail;
+    var s = d.Scope;
+    var f = d.Facts;
+    var shown = d.Pending ?? d.Approved ?? d.Proposals.FirstOrDefault();
+    var hiring = d.Hirings.FirstOrDefault();
+    ViewData["Title"] = $"Salary of {s.FullName}";
+}
+@if (s.CanSeeSalary) { <a class="back-link" asp-page="/Compensation/Index"><icon name="arrow-left" />Salary proposals</a> }
+else { <a class="back-link" asp-page="/Approvals/Index"><icon name="arrow-left" />My approvals</a> }
+<page-header title="@s.FullName" subtitle="@($"{f.DesignationName} · {f.DepartmentName} · {f.CompanyName}")">
+    @if (s.CanRead) { <a class="btn btn-light" asp-page="/Applications/Details" asp-route-id="@s.ApplicationId">Application</a> }
+    @if (s.CanManageSalary && d.IsOpen) { <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "TalkForm")" data-drawer-title="Record what was discussed"><icon name="pencil" />Add to negotiation</button> }
+    @if (d.CanPropose) { <a class="btn btn-@(d.Approved is null ? "primary" : "light")" asp-page="/Compensation/Edit" asp-route-id="@s.ApplicationId"><icon name="indian-rupee" />@(shown is null ? "Propose salary" : "Revise salary")</a> }
+    @if (d.CanSendHiring) { <button type="button" class="btn btn-primary" data-drawer="@Url.Page(null, "HiringForm")" data-drawer-title="Send to management"><icon name="send" />Send to management</button> }
+</page-header>
+@if (d.SalaryTaskId is { } salaryTask) { <partial name="_DecisionPanel" model="@(new DecisionPanelModel(salaryTask, "this salary", "HR has to propose a different salary."))" /> }
+@if (d.HiringTaskId is { } hiringTask) { <partial name="_DecisionPanel" model="@(new DecisionPanelModel(hiringTask, "this hire", "No letter can be sent to the candidate unless HR asks you again."))" /> }
+@if (d.SalaryTaskId is null && d.HiringTaskId is null)
+{
+    <section class="panel next-step"><icon name="info" /><div>
+        @if (!d.IsOpen) { <strong>Nothing can be changed</strong><text>The application is now: @ApplicationStatus.Display[s.Status].Text.ToLowerInvariant().</text> }
+        else if (d.Pending is not null) { <strong>The salary is waiting for approval</strong><text>Next to decide: @(d.Pending.Approval?.PendingWith).</text> }
+        else if (d.Approved is null) { <strong>@(shown is null ? "Propose the salary" : "Propose the salary again")</strong><text>HR proposes it, and every approver in the workflow agrees.</text> }
+        else if (d.LiveHiring is null) { <strong>Ask management to approve the hire</strong><text>The salary is approved. No letter can be prepared before management agrees.</text> }
+        else if (d.LiveHiring.Status == ProposalStatus.Pending) { <strong>Management decides about the hire</strong><text>Next to decide: @(d.LiveHiring.Approval?.PendingWith).</text> }
+        else { <strong>Salary and hire are approved</strong><text>@(d.RevisionBlock ?? "The next step is the letter to the candidate.")</text> }
+    </div>
+    @if (d.Pending is not null && s.CanManageSalary) { <form method="post" asp-page-handler="CancelSalary" data-confirm="The approvers are not asked any more. A salary approved before stays valid." data-confirm-title="Take back the proposal?" data-confirm-button="Take back"><button class="btn btn-light btn-sm">Take back</button></form> }
+    @if (d.LiveHiring?.Status == ProposalStatus.Pending && s.CanManageSalary) { <form method="post" asp-page-handler="CancelHiring" data-confirm="Management is not asked any more. You can send it again." data-confirm-title="Take back the request?" data-confirm-button="Take back"><button class="btn btn-light btn-sm">Take back</button></form> }
+    @if (d.IsOpen && d.LiveHiring?.Status == ProposalStatus.Approved && s.CanSeeOffers) { <a class="btn btn-primary btn-sm" asp-page="/Offers/Details" asp-route-id="@s.ApplicationId">Letters</a> }
+    </section>
+}
+<div class="split split-wide">
+    <div>
+        @if (shown is not null)
+        {
+            var (text, kind) = ProposalStatus.Display[shown.Status];
+            <section class="panel">
+                <div class="panel-head"><div><h2>Proposed salary</h2><p>Revision @shown.RevisionNo by @shown.CreatedByName, @IndianTimeZone.Format(shown.CreatedOn)</p></div><status kind="@kind" text="@text" /></div>
+                <dl class="facts">
+                    <dt>Proposed CTC</dt><dd><strong>@Money.Format(shown.ProposedCtc)</strong> a year</dd>
+                    <dt>Current CTC</dt><dd>@Money.Format(shown.CurrentCtc)@(SalaryRules.IncreasePercent(shown.ProposedCtc, shown.CurrentCtc) is { } up ? $", {(up < 0 ? "a decrease" : "an increase")} of {Math.Abs(up):0.#}%" : "")</dd>
+                    <dt>Expected CTC</dt><dd>@Money.Format(shown.ExpectedCtc)</dd>
+                    <dt>Budget</dt><dd>@Money.Format(shown.BudgetCtc)@if (shown.ProposedCtc > shown.BudgetCtc) { <text> </text><status kind="warning" text="@($"{Money.Format(shown.ProposedCtc - shown.BudgetCtc)} over budget")" /> }</dd>
+                    <dt>Notice period buyout</dt><dd>@(shown.BuyoutAmount is null ? "None" : $"{Money.Format(shown.BuyoutAmount)} for {shown.BuyoutDays} days")</dd>
+                    <dt>Joining date</dt><dd>@shown.JoiningDate.ToString("dd MMM yyyy")</dd>
+                    <dt>Reason</dt><dd class="long-text">@shown.Justification</dd>
+                </dl>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Component</th><th class="number">A month</th><th class="number">A year</th></tr></thead>
+                        <tbody>@foreach (var l in shown.Lines) { <tr><td>@l.ComponentName@(SalaryComponentNames.Kinds.GetValueOrDefault(l.ComponentKind) is { } k ? $" ({k.ToLowerInvariant()})" : "")</td><td class="number">@Money.Format(Math.Round(l.AnnualAmount / 12, 0))</td><td class="number">@Money.Format(l.AnnualAmount)</td></tr> }
+                        <tr class="total"><td>Total</td><td class="number">@Money.Format(Math.Round(shown.ProposedCtc / 12, 0))</td><td class="number">@Money.Format(shown.ProposedCtc)</td></tr></tbody>
+                    </table>
+                </div>
+                @if (shown.Approval is not null) { <partial name="_ApprovalTimeline" model="shown.Approval" /> }
+                else if (!shown.NeededApproval) { <p class="panel-note">Not higher than the salary approved before, so it needed no new approval.</p> }
+            </section>
+        }
+        else { <section class="panel"><partial name="_Empty" model="@(new EmptyModel("indian-rupee", "No salary proposed yet", "The CTC, its breakdown and the joining date are proposed together."))" /></section> }
+        @if (hiring is not null)
+        {
+            <section class="panel">
+                <div class="panel-head"><h2>Approval of the hire</h2><status kind="@ProposalStatus.Display[hiring.Status].Kind" text="@ProposalStatus.Display[hiring.Status].Text" /></div>
+                <dl class="facts"><dt>Project</dt><dd>@hiring.Project</dd><dt>Why this candidate</dt><dd class="long-text">@hiring.Justification</dd><dt>Salary</dt><dd>Revision @hiring.RevisionNo</dd></dl>
+                @if (hiring.Approval is not null) { <partial name="_ApprovalTimeline" model="hiring.Approval" /> }
+                @foreach (var h in d.Hirings.Skip(1)) { <details class="earlier-round"><summary>Request @h.SubmissionNo, @ProposalStatus.Display[h.Status].Text.ToLowerInvariant()</summary><p class="long-text">@h.Project: @h.Justification</p>@if (h.Approval is not null) { <partial name="_ApprovalTimeline" model="h.Approval" /> }</details> }
+            </section>
+        }
+        <section class="panel">
+            <div class="panel-head"><h2>Interview feedback</h2></div>
+            @if (d.Rounds.Count == 0) { <p class="panel-body muted">No interviews were held.</p> }
+            @foreach (var r in d.Rounds)
+            {
+                <div class="round"><div class="round-head"><h3>@r.RoundName</h3>@if (r.Live is null) { <span class="muted">Not held</span> }</div>@if (r.Live is { } live) { foreach (var x in live.Panel) { <partial name="~/Pages/Applications/_Feedback.cshtml" model="x" /> } }</div>
+            }
+        </section>
+        @if (d.Proposals.Count(p => p != shown) > 0)
+        {
+            <section class="panel">
+                <div class="panel-head"><h2>Other revisions</h2></div>
+                @foreach (var p in d.Proposals.Where(p => p != shown))
+                {
+                    <details class="earlier-round">
+                        <summary>Revision @p.RevisionNo: @Money.Format(p.ProposedCtc), @ProposalStatus.Display[p.Status].Text.ToLowerInvariant()</summary>
+                        <p>By @p.CreatedByName, @IndianTimeZone.Format(p.CreatedOn). Buyout: @(p.BuyoutAmount is null ? "none" : $"{Money.Format(p.BuyoutAmount)} for {p.BuyoutDays} days"). Joining @p.JoiningDate.ToString("dd MMM yyyy").</p>
+                        <p>@string.Join(" · ", p.Lines.Select(l => $"{l.ComponentName} {Money.Format(l.AnnualAmount)}"))</p>
+                        <p class="long-text">@p.Justification</p>
+                        @if (p.Approval is not null) { <partial name="_ApprovalTimeline" model="p.Approval" /> }
+                    </details>
+                }
+            </section>
+        }
+    </div>
+    <div>
+        <section class="panel">
+            <div class="panel-head"><h2>Candidate and position</h2></div>
+            <dl class="facts">
+                <dt>CV</dt><dd>@if (f.ResumeId is null) { @:Not uploaded
+                } else { <a class="btn btn-light btn-sm" target="_blank" rel="noopener" href="@Url.Page(null, "Resume")"><icon name="file-text" />Open CV</a> }</dd>
+                <dt>Current role</dt><dd>@(f.CurrentDesignation is null && f.CurrentCompany is null ? "Not filled in" : string.Join(", ", new[] { f.CurrentDesignation, f.CurrentCompany }.Where(x => x is not null)))</dd>
+                <dt>Experience</dt><dd>@(f.TotalExperience is null ? "Not filled in" : $"{Money.Plain(f.TotalExperience)} years")</dd>
+                <dt>Current CTC</dt><dd>@Money.Format(f.CurrentCtc)</dd><dt>Expected CTC</dt><dd>@Money.Format(f.ExpectedCtc)</dd>
+                <dt>Notice period</dt><dd>@(f.NoticeDays is null ? "Not filled in" : $"{f.NoticeDays} days")</dd>
+                <dt>Company</dt><dd>@f.CompanyName</dd><dt>Department</dt><dd>@f.DepartmentName</dd><dt>Designation</dt><dd>@f.DesignationName</dd><dt>Grade</dt><dd>@(f.GradeName ?? "Not set")</dd><dt>Location</dt><dd>@(f.LocationName ?? "Not set")</dd>
+                <dt>Hiring manager</dt><dd>@f.RequesterName</dd><dt>Requisition</dt><dd>@f.RequisitionNo</dd>
+                @if (f.SelectionJustification is not null) { <dt>Why selected</dt><dd class="long-text">@f.SelectionJustification</dd> }
+            </dl>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Negotiation</h2></div>
+            @if (d.Negotiations.Count == 0) { <p class="panel-body muted">Nothing recorded yet.</p> }
+            <ul class="row-list">@foreach (var n in d.Negotiations) { <li><div>@if (n.AskedCtc is not null) { <strong>Asks for @Money.Format(n.AskedCtc)</strong> }<p class="long-text">@n.Comments</p><span>@n.CreatedByName, @IndianTimeZone.Format(n.CreatedOn)</span></div></li> }</ul>
+        </section>
+    </div>
+</div>

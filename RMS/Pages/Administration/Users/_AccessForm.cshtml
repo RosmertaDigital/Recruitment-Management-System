@@ -1,0 +1,19 @@
+@model UserDetailsModel
+<form method="post" asp-page-handler="Access" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <field asp-for="Access.CompanyId" kind="select" items="Model.CompanyOptions" />
+    <field asp-for="Access.RoleId" kind="select" items="Model.RoleOptions" hint="You can only assign roles whose permissions you hold in that company." />
+    <div data-department-scope>
+        <field asp-for="Access.AllDepartments" kind="switch" hint="Turn off to limit this role to some departments." />
+        <fieldset class="field check-list" hidden>
+            <legend>Departments</legend>
+            @foreach (var d in Model.DepartmentOptions)
+            {
+                <label data-company="@d.CompanyId"><input type="checkbox" class="form-check-input" name="Access.DepartmentIds" value="@d.DepartmentId" checked="@Model.Access.DepartmentIds.Contains(d.DepartmentId)" />@d.DepartmentName</label>
+            }
+            <p class="field-hint" data-no-departments hidden>This company has no active departments.</p>
+        </fieldset>
+        <div class="field-error">@Html.ValidationMessage("Access.DepartmentIds")</div>
+    </div>
+    <div class="drawer-actions"><button class="btn btn-primary">Give access</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

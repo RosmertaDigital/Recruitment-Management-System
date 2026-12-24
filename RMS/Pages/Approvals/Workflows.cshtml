@@ -1,0 +1,29 @@
+@page
+@model WorkflowsModel
+@using RMS.Libraries.Approvals
+@{ ViewData["Title"] = "Approval workflows"; }
+<page-header title="Approval workflows" subtitle="Who approves what. A request keeps the rules it started with, even after a change." />
+@foreach (var (type, versions) in Model.Workflows)
+{
+    var now = versions.First(v => v.IsCurrent);
+    <section class="panel">
+        <div class="panel-head">
+            <div><h2>@type.Name</h2><p>@type.Summary Version @now.VersionNo, in use since @IndianTimeZone.Format(now.CreatedOn).</p></div>
+            @if (Model.CanManage) { <a class="btn btn-light btn-sm" asp-page="/Approvals/WorkflowEdit" asp-route-code="@type.Code"><icon name="pencil" />Change</a> }
+        </div>
+        <partial name="_WorkflowSteps" model="(type, now)" />
+        @if (versions.Count > 1)
+        {
+            <div class="panel-note">
+                @foreach (var old in versions.Where(v => !v.IsCurrent))
+                {
+                    <details class="earlier-round">
+                        <summary>Version @old.VersionNo, @IndianTimeZone.Format(old.CreatedOn)@(old.RequestCount > 0 ? $", still used by {old.RequestCount} open request{(old.RequestCount == 1 ? "" : "s")}" : "")</summary>
+                        <p>@old.ChangeNote@(old.CreatedByName is null ? "" : $" ({old.CreatedByName})")</p>
+                        <partial name="_WorkflowSteps" model="(type, old)" />
+                    </details>
+                }
+            </div>
+        }
+    </section>
+}

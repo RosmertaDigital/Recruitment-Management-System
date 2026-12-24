@@ -1,0 +1,43 @@
+@page
+@model ApplicationBoardModel
+@{
+    ViewData["Title"] = "Pipeline board";
+    var q = Model.Query;
+}
+<page-header title="Pipeline board" subtitle="Drag a card to the next stage, or open it. The form for that step opens and nothing moves until you save it.">
+    <a class="btn btn-light" asp-page="/Applications/Index" asp-route-JobId="@q.JobId"><icon name="list-checks" />Table</a>
+</page-header>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@q.Search" placeholder="Search by name, number, email or mobile" aria-label="Search applications" /></div>
+        <select name="JobId" class="form-select" aria-label="Job"><option value="">All jobs</option>@foreach (var j in Model.Jobs) { <option value="@j.Id" selected="@(j.Id == q.JobId)">@j.Name</option> }</select>
+        <select name="RecruiterId" class="form-select" aria-label="Recruiter"><option value="">All recruiters</option>@foreach (var r in Model.Recruiters) { <option value="@r.Id" selected="@(r.Id == q.RecruiterId)">@r.Name</option> }</select>
+        <button class="btn btn-light">Search</button>
+    </form>
+</section>
+<div class="board" data-board tabindex="0" aria-label="Applications by stage">
+    @foreach (var column in Model.Columns)
+    {
+        <section class="board-column" data-stage="@column.Stage" aria-label="@ApplicationStatus.Display[column.Stage].Text">
+            <h2>@ApplicationStatus.Display[column.Stage].Text<span>@column.Total</span></h2>
+            <ul>
+                @foreach (var a in column.Cards)
+                {
+                    <li class="board-card" draggable="true" data-name="@a.FullName" data-card="@Url.Page("/Applications/Details", "MoveForm", new { id = a.ApplicationId })">
+                        <a asp-page="/Applications/Details" asp-route-id="@a.ApplicationId" draggable="false"><strong>@a.FullName</strong></a>
+                        <span>@a.JobTitle</span>
+                        @if (a.CurrentDesignation is not null || a.TotalExperience is not null) { <span>@string.Join(" · ", new[] { a.CurrentDesignation, a.TotalExperience is null ? null : $"{Money.Plain(a.TotalExperience)} yrs" }.Where(x => x is not null))</span> }
+                        @if (a.NextInterview is not null) { <span>@IndianTimeZone.Format(a.NextInterview)</span> }
+                        <footer>
+                            @if (a.Pipeline == ApplicationStatus.Clarification) { <status kind="warning" text="Clarification" /> }
+                            @if (a.HasRecommendation) { <status kind="warning" text="Waiting for HR" /> }
+                            @if (a.IsOverdue) { <status kind="danger" text="Overdue" /> }
+                            @if (a.AverageRating is not null) { <status kind="neutral" text="@($"Rating {a.AverageRating:0.0}")" /> }
+                        </footer>
+                    </li>
+                }
+            </ul>
+            @if (column.Total > column.Cards.Count) { <p class="board-more"><a href="@Url.Page("/Applications/Index", new { Stage = column.Stage, q.JobId, q.RecruiterId })">View all @column.Total</a></p> }
+        </section>
+    }
+</div>

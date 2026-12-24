@@ -1,0 +1,71 @@
+@page
+@model EmployeesModel
+@{ ViewData["Title"] = "Employees"; }
+<page-header title="Employees" subtitle="@($"People working in {Model.Current.Company!.CompanyName}.")">
+    <a class="btn btn-light" asp-page="/Employees/Hierarchy"><icon name="git-fork" />View hierarchy</a>
+    @if (Model.CanManage) { <a class="btn btn-primary" asp-page="/Employees/Edit"><icon name="user-plus" />Add employee</a> }
+</page-header>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by name, code, email or title" aria-label="Search employees" /></div>
+        <select name="DepartmentId" class="form-select" aria-label="Department">
+            <option value="">All departments</option>
+            @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.Query.DepartmentId)">@d.Name</option> }
+        </select>
+        <select name="LocationId" class="form-select" aria-label="Location">
+            <option value="">All locations</option>
+            @foreach (var l in Model.Locations) { <option value="@l.Id" selected="@(l.Id == Model.Query.LocationId)">@l.Name</option> }
+        </select>
+        <select name="Status" class="form-select" aria-label="Status" asp-for="Query.Status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option></select>
+        @if (Model.Query.Issue is not null) { <input type="hidden" name="Issue" value="@Model.Query.Issue" /> }
+        <button class="btn btn-light">Search</button>
+        @if (Model.IsFiltered) { <a class="btn btn-link" asp-page="/Employees/Index"><icon name="filter-x" />Clear</a> }
+    </form>
+    @if (Model.IssueText is not null)
+    {
+        <div class="filter-note"><icon name="info" />Showing @Model.IssueText</div>
+    }
+    @if (Model.Items.Total == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("users", Model.IsFiltered ? "No employees match" : "No employees yet", Model.IsFiltered ? "Try fewer filters." : "Add employees to build the reporting hierarchy and approval routing."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th sort="name" by="Model.Query" default="true">Employee</th>
+                        <th sort="designation" by="Model.Query">Designation</th>
+                        <th sort="department" by="Model.Query">Department</th>
+                        <th sort="location" by="Model.Query">Location</th>
+                        <th sort="manager" by="Model.Query">Reports to</th>
+                        <th>Status</th>
+                        <th><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><strong>@e.EmployeeName</strong><span>@e.EmployeeCode@(e.WorkEmail is null ? "" : " · " + e.WorkEmail)</span></div></td>
+                            <td><div class="cell-stack"><span class="ink">@e.DesignationName</span>@if (e.GradeCode is not null) { <span>Grade @e.GradeCode</span> }</div></td>
+                            <td>@e.DepartmentName</td>
+                            <td>@if (e.LocationName is not null) { @e.LocationName } else { <span class="muted">Not set</span> }</td>
+                            <td>
+                                @if (e.ManagerName is null) { <span class="muted">No manager</span> }
+                                else if (e.IsManagerActive == false) { <div class="cell-stack"><span class="ink">@e.ManagerName</span><span class="text-warning-ink">No longer active</span></div> }
+                                else { @e.ManagerName }
+                            </td>
+                            <td><status active="e.IsActive" /></td>
+                            <td class="actions">
+                                @if (Model.CanManage) { <a class="icon-button" asp-page="/Employees/Edit" asp-route-id="@e.EmployeeId" aria-label="Edit @e.EmployeeName"><icon name="pencil" /></a> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

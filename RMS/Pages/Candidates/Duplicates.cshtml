@@ -1,0 +1,31 @@
+@page
+@model CandidateDuplicatesModel
+@{ ViewData["Title"] = "Possible duplicates"; }
+<a class="back-link" asp-page="/Candidates/Index"><icon name="arrow-left" />Candidates</a>
+<page-header title="Possible duplicates" subtitle="Records with the same email or mobile that somebody kept apart. Decide whether they are one person." />
+@if (Model.Items.Count == 0)
+{
+    <section class="panel"><partial name="_Empty" model="@(new EmptyModel("users", "Nothing to check", "No records wait for a decision."))" /></section>
+}
+@foreach (var pair in Model.Items)
+{
+    <section class="panel">
+        <div class="panel-head"><div><h2>Same @(pair.MatchedOn switch { "Both" => "email and mobile", "Email" => "email", _ => "mobile" })</h2><p>Kept apart by @pair.ReportedBy, @IndianTimeZone.Format(pair.CreatedOn): @pair.Reason</p></div></div>
+        <form method="post" data-single-submit>
+            <input type="hidden" name="Form.DuplicateId" value="@pair.DuplicateId" />
+            <div class="compare-wrap">
+                <table class="compare">
+                    <thead><tr><th></th>@foreach (var p in new[] { pair.First, pair.Second }) { <th scope="col">@if (p.IsHere) { <a asp-page="/Candidates/Details" asp-route-id="@p.CandidateId">@p.FullName</a> } else { @p.FullName }<br /><span class="muted">@p.CandidateNo</span></th> }</tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Email</th><td>@pair.First.Email</td><td>@pair.Second.Email</td></tr>
+                        <tr><th scope="row">Mobile</th><td>@pair.First.Mobile</td><td>@pair.Second.Mobile</td></tr>
+                        <tr><th scope="row">Current role</th>@foreach (var p in new[] { pair.First, pair.Second }) { <td>@(p.IsHere ? string.Join(", ", new[] { p.CurrentDesignation, p.CurrentCompany }.Where(x => x is not null)) : "Known only to another group company")</td> }</tr>
+                        <tr><th scope="row">Applications here</th><td>@pair.First.Applications</td><td>@pair.Second.Applications</td></tr>
+                        <tr><th scope="row">If it is one person</th>@foreach (var p in new[] { pair.First, pair.Second }) { <td><button class="btn btn-primary btn-sm" name="Form.KeepCandidateId" value="@p.CandidateId" data-confirm="Applications, resumes, skills and history of the other record move to @p.CandidateNo in every company. This cannot be undone." data-confirm-title="Merge into @p.FullName?" data-confirm-button="Merge records">Keep this record</button></td> }</tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="note-form panel-note"><div class="field"><label for="note_@pair.DuplicateId">Note</label><input class="form-control" id="note_@pair.DuplicateId" name="Form.Note" maxlength="500" /></div><button class="btn btn-light" name="Form.KeepCandidateId" value="">Different people</button></div>
+        </form>
+    </section>
+}

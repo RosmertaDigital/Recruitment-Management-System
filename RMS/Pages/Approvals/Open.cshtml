@@ -1,0 +1,41 @@
+@page
+@model OpenApprovalsModel
+@{ ViewData["Title"] = "Approvals in progress"; }
+<page-header title="Approvals in progress" subtitle="@($"Every step waiting for a decision in {Model.Current.Company!.CompanyName}, oldest first.")" />
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by request, requester or approver" aria-label="Search approvals in progress" /></div>
+        <button class="btn btn-light">Search</button>
+    </form>
+    @if (Model.Items.Total == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("list-checks", Model.Query.Search is null ? "Nothing is waiting" : "Nothing matches", Model.Query.Search is null ? "Every submitted request has been decided." : "Try a different search."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Request</th><th>Requested by</th><th>Waiting for</th><th>Since</th><th>Follow-up</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><a href="@Url.Content("~" + t.DocumentUrl)"><strong>@t.DocumentTitle</strong></a><span>@t.DepartmentName</span></div></td>
+                            <td>@t.RequesterName</td>
+                            <td><div class="cell-stack"><span class="ink">@t.Approver</span>@if (t.CanAct) { <span>@t.StepName</span> } else { <span class="text-warning-ink">Cannot sign in any more</span> }</div></td>
+                            <td><span title="@IndianTimeZone.Format(t.ActivatedOn)">@IndianTimeZone.Relative(t.ActivatedOn)</span></td>
+                            <td>@if (t.EscalatedOn is not null) { <status kind="danger" text="Escalated" /> } else if (t.ReminderCount > 0) { <status kind="warning" text="@($"Reminded {t.ReminderCount}×")" /> } else { <span class="muted">None yet</span> }</td>
+                            <td class="actions">
+                                @if (Model.CanReassign && t.IsPerson)
+                                {
+                                    <button type="button" class="icon-button" data-drawer="@Url.Page(null, "Form", new { id = t.TaskId })" data-drawer-title="Change approver" aria-label="Change the approver of @t.DocumentTitle"><icon name="arrow-right-left" /></button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

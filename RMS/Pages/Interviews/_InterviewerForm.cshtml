@@ -1,0 +1,11 @@
+@model InterviewSetupModel
+<form method="post" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.InterviewerId" /><input type="hidden" asp-for="Form.RowVersion" />
+    <input type="hidden" name="Form.EmployeeLabel" value="@Model.Form.EmployeeLabel" data-picker-label="Form.EmployeeId" />
+    @if (Model.Form.InterviewerId == 0) { <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Form.EmployeeId", "Employee", Model.Form.EmployeeId, Model.Form.EmployeeLabel, "They need an RMS login to give feedback.", Url.Page("/Candidates/Lookup"), true))" /> }
+    else { <input type="hidden" name="Form.EmployeeId" value="@Model.Form.EmployeeId" /><p><strong>@Model.Form.EmployeeLabel</strong></p> }
+    <field asp-for="Form.TakesTechnical" kind="switch" /><field asp-for="Form.TakesManagerial" kind="switch" /><field asp-for="Form.TakesHr" kind="switch" />
+    <field asp-for="Form.IsActive" kind="switch" hint="Inactive interviewers cannot be put on a new panel." />
+    <div class="drawer-actions"><button class="btn btn-primary">Save interviewer</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

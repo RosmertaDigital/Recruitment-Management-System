@@ -1,0 +1,15 @@
+@model TimelineModel
+@if (Model.Events.Count == 0) { <p class="panel-body muted">Nothing has happened yet.</p> }
+<ol class="timeline">
+    @foreach (var e in Model.Events)
+    {
+        <li>
+            <icon name="@(e.EventType switch { "Resume" => "file-text", "Consent" => "lock", "Note" => "pencil", "Screening" => "clipboard-check", "Interview" => "calendar", "Feedback" => "list-checks", "Selection" => "badge-check", "Override" => "triangle-alert", "Assignment" => "user-check", "Stage" => "arrow-right-left", "Document" => "file-text", "Salary" => "indian-rupee", "Hiring" => "clipboard-check", "Offer" => "send", "Verification" => "shield-check", _ => "user" })" />
+            <div>
+                <strong>@e.Title</strong>
+                <span>@e.UserName · <time datetime="@e.CreatedOn.ToString("o")">@IndianTimeZone.Format(e.CreatedOn)</time>@(Model.ShowApplication && e.ApplicationNo is not null ? $" · {e.ApplicationNo}" : "")</span>
+                @if (e.Detail is not null) { <blockquote>@e.Detail</blockquote> }
+            </div>
+        </li>
+    }
+</ol>

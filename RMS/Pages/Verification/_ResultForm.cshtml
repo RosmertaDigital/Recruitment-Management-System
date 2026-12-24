@@ -1,0 +1,9 @@
+@model VerificationDetailsModel
+@{ var (help, button) = Model.Result.Action switch { "Complete" => ("The result follows from the checks: clear, or discrepancy found when one check has a discrepancy.", "Complete"), "Exception" => ("Something was found, and the company accepts it. Your reason stays in the history.", "Accept with exception"), _ => ("The checks can be changed again.", "Reopen") }; }
+<form method="post" asp-page-handler="Result" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Result.Action" /><input type="hidden" asp-for="Result.RowVersion" />
+    <p>@help</p>
+    <field asp-for="Result.Comments" kind="textarea" rows="4" />
+    <div class="drawer-actions"><button class="btn btn-primary">@button</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

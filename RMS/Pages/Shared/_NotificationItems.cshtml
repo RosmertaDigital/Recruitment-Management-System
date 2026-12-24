@@ -1,0 +1,21 @@
+@model NotificationsModel
+@if (Model.Items.Total == 0)
+{
+    <partial name="_Empty" model="@(new EmptyModel("bell", "No notifications", "Updates about your access and tasks appear here."))" />
+}
+else
+{
+    <ul class="notification-items">
+        @foreach (var n in Model.Items.Items)
+        {
+            <li>
+                <form method="post" asp-page="/Notifications" asp-page-handler="Open" asp-route-id="@n.NotificationId">
+                    <button class="@(n.ReadOn is null ? "is-unread" : "")">
+                        <strong>@n.Title</strong><span>@n.Message</span><time datetime="@n.CreatedOn.ToString("o")">@IndianTimeZone.Relative(n.CreatedOn)</time>
+                        @if (n.ReadOn is null) { <span class="visually-hidden">Unread</span> }
+                    </button>
+                </form>
+            </li>
+        }
+    </ul>
+}

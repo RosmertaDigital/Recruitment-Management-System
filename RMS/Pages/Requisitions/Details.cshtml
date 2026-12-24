@@ -1,0 +1,144 @@
+@page "{id:int}"
+@model RequisitionDetailsModel
+@using RMS.Libraries.Requisitions
+@{
+    var d = Model.Detail;
+    ViewData["Title"] = d.Title;
+    var (statusText, statusKind) = RequisitionStatus.Display[d.Status];
+    var isDecided = d.Counts.Approved > 0;
+}
+<a class="back-link" asp-page="/Requisitions/Index"><icon name="arrow-left" />Requisitions</a>
+<page-header title="@d.Title" subtitle="@($"{d.DesignationName} · {d.DepartmentName} · {d.CompanyName}")">
+    @if (d.CanEdit) { <a class="btn btn-primary" asp-page="/Requisitions/Edit" asp-route-id="@d.RequisitionId"><icon name="pencil" />@(d.Status == RequisitionStatus.Clarification ? "Edit and resubmit" : "Edit and submit")</a> }
+    @if (d.CanCreateJob) { <a class="btn btn-primary" asp-page="/Jobs/Edit" asp-route-requisitionId="@d.RequisitionId"><icon name="briefcase" />Create job</a> }
+    @if (d.CanAmend) { <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "AmendForm")" data-drawer-title="Amend requisition"><icon name="file-pen-line" />Amend</button> }
+    @if (d.CanClose) { <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "ReasonForm", new { what = "Close" })" data-drawer-title="Close vacancies"><icon name="archive" />Close vacancies</button> }
+    @if (d.CanReopen) { <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "ReasonForm", new { what = "Reopen" })" data-drawer-title="Reopen vacancies"><icon name="rotate-ccw" />Reopen vacancies</button> }
+    @if (d.CanCancel) { <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "ReasonForm", new { what = "Cancel" })" data-drawer-title="Cancel requisition"><icon name="ban" />Cancel requisition</button> }
+</page-header>
+
+<partial name="_Stages" model="Model.Stages" />
+
+@if (d.MyTaskId is not null)
+{
+    <section class="panel decision">
+        <div class="panel-head"><div><h2>Your decision on @d.MyTaskFor</h2><p>The requester sees your comments. They are required when you reject or send back.</p></div></div>
+        @if (d.LiveAmendment is { } asked)
+        {
+            <dl class="facts facts-wide">
+                @foreach (var (label, from, to) in asked.Changes(d.CanSeeBudget)) { <dt>@label</dt><dd>@from <span class="muted">to</span> <strong>@to</strong></dd> }
+                <dt>Reason</dt><dd class="long-text">@asked.Reason</dd>
+            </dl>
+        }
+        <form method="post">
+            <input type="hidden" name="Decision.TaskId" value="@d.MyTaskId" />
+            <div class="field">
+                <label for="Decision_Comments">Comments</label>
+                <textarea class="form-control" id="Decision_Comments" name="Decision.Comments" rows="3" maxlength="1000" aria-describedby="Decision_error">@Model.Decision.Comments</textarea>
+                <div class="field-error" id="Decision_error">@Html.ValidationMessage("Decision.Comments")</div>
+            </div>
+            <div class="decision-actions">
+                <button class="btn btn-primary" asp-page-handler="Decide" asp-route-decision="Approve"><icon name="check" />Approve</button>
+                <button class="btn btn-light" asp-page-handler="Decide" asp-route-decision="SendBack"><icon name="undo-2" />Send back</button>
+                <button class="btn btn-light" asp-page-handler="Decide" asp-route-decision="Reject" data-confirm="This ends the request. It cannot be approved later, only raised again." data-confirm-title="Reject @d.MyTaskFor?" data-confirm-button="Reject" data-confirm-kind="danger"><icon name="x" />Reject</button>
+            </div>
+        </form>
+    </section>
+}
+
+<section class="panel next-step">
+    <icon name="info" />
+    <div>
+        <strong>@Model.NextStep.Title</strong>
+        <span>@Model.NextStep.Text</span>
+        @if (d.Missing.Count > 0)
+        {
+            <ul>@foreach (var item in d.Missing) { <li>@item</li> }</ul>
+        }
+    </div>
+    @if (d.LiveAmendment is not null && Model.CanWorkOnAmendment)
+    {
+        if (d.LiveAmendment.Status == "Clarification") { <button type="button" class="btn btn-primary btn-sm" data-drawer="@Url.Page(null, "AmendForm")" data-drawer-title="Edit amendment">Edit amendment</button> }
+        <form method="post" asp-page-handler="Withdraw" data-confirm="The approved values stay as they are." data-confirm-title="Withdraw the amendment?" data-confirm-button="Withdraw"><button class="btn btn-light btn-sm">Withdraw amendment</button></form>
+    }
+</section>
+
+@if (isDecided)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Vacancies</h2>@if (d.JobId is not null && d.CanOpenJob) { <a asp-page="/Jobs/Details" asp-route-id="@d.JobId">@d.JobNo</a> }</div>
+        <partial name="_VacancyCounts" model="d.Counts" />
+    </section>
+}
+
+<div class="split">
+    <section class="panel">
+        <div class="panel-head"><h2>Position</h2><status kind="@statusKind" text="@statusText" /></div>
+        <dl class="facts">
+            <dt>Hiring type</dt><dd>@HiringTypes.Text(d.HiringType)</dd>
+            @if (d.HiringType == HiringTypes.Replacement)
+            {
+                <dt>Replaces</dt><dd>@(d.ReplacedEmployeeName ?? "Not set")</dd>
+                <dt>Last working date</dt><dd>@(d.LastWorkingDate?.ToString("dd MMM yyyy") ?? "Not set")@(Model.DaysAfter is { } days ? days > 0 ? $" (raised {days} day{(days == 1 ? "" : "s")} later)" : " (raised on or before it)" : "")</dd>
+            }
+            <dt>Requested by</dt><dd>@d.RequesterName</dd>
+            @if (d.CreatorEmployeeId != d.RequesterEmployeeId) { <dt>Raised by</dt><dd>@d.CreatedByName, on their behalf</dd> }
+            <dt>Location</dt><dd>@(d.LocationName ?? "Not set")</dd>
+            <dt>Employment type</dt><dd>@(d.EmploymentTypeName ?? "Not set")</dd>
+            <dt>Will report to</dt><dd>@(d.PositionManagerName ?? "Not set")</dd>
+            <dt>Grade</dt><dd>@(d.GradeName ?? "Not set")</dd>
+            <dt>Business unit</dt><dd>@(d.BusinessUnitName ?? "Not set")</dd>
+            <dt>Cost centre</dt><dd>@(d.CostCentreName ?? "Not set")</dd>
+            <dt>Vacancies</dt><dd>@d.Vacancies</dd>
+            @if (d.CanSeeBudget)
+            {
+                <dt>Budgeted CTC</dt><dd>@Money.Format(d.BudgetCtc)@(d.BudgetCtc is not null ? " a year per vacancy" : "")</dd>
+                @if (d.BudgetCtc is not null && d.Vacancies > 1) { <dt>Total budget</dt><dd>@Money.Format(d.BudgetCtc * d.Vacancies)</dd> }
+            }
+        </dl>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Approval</h2></div>
+        @if (d.Rounds.Count == 0)
+        {
+            <partial name="_Empty" model="@(new EmptyModel("clipboard-check", "Not submitted yet", "The approvers are chosen when it is submitted."))" />
+        }
+        else
+        {
+            <partial name="_ApprovalTimeline" model="d.Rounds[0]" />
+            @foreach (var round in d.Rounds.Skip(1))
+            {
+                <details class="earlier-round"><summary>Earlier round, submitted @IndianTimeZone.Format(round.SubmittedOn)</summary><partial name="_ApprovalTimeline" model="round" /></details>
+            }
+        }
+    </section>
+</div>
+
+<section class="panel">
+    <div class="panel-head"><h2>Justification and candidate profile</h2></div>
+    <dl class="facts facts-wide">
+        <dt>Justification</dt><dd class="long-text">@(d.Justification ?? "Not set")</dd>
+        <dt>Experience</dt><dd>@Model.Experience</dd>
+        <dt>Qualification</dt><dd>@(d.Qualification ?? "Not set")</dd>
+        <dt>Skills</dt><dd>@(d.Skills ?? "Not set")</dd>
+        @if (d.JdFileId is not null) { <dt>Attached file</dt><dd><a class="attached" href="@Url.Page(null, "File")"><icon name="file-text" />@d.JdFileName</a></dd> }
+        @if (d.JobDescription is not null || d.JdFileId is null) { <dt>Job description</dt><dd class="long-text">@(d.JobDescription ?? "Not set")</dd> }
+    </dl>
+</section>
+
+@foreach (var a in d.Amendments)
+{
+    var (text, kind) = a.Status switch { "Approved" => ("Approved", "success"), "Rejected" => ("Rejected", "danger"), "Cancelled" => ("Withdrawn", "neutral"), "Clarification" => ("Clarification needed", "warning"), _ => ("Pending approval", "warning") };
+    <section class="panel">
+        <div class="panel-head"><div><h2>Amendment @a.AmendmentNo</h2><p>By @a.CreatedByName on @IndianTimeZone.Format(a.CreatedOn)</p></div><status kind="@kind" text="@text" /></div>
+        <div class="split amendment">
+            <dl class="facts">
+                @foreach (var (label, from, to) in a.Changes(d.CanSeeBudget)) { <dt>@label</dt><dd>@from <span class="muted">to</span> @to</dd> }
+                <dt>Reason</dt><dd class="long-text">@a.Reason</dd>
+            </dl>
+            <div>@foreach (var round in a.Rounds) { <partial name="_ApprovalTimeline" model="round" /> }</div>
+        </div>
+    </section>
+}
+
+<partial name="_History" model="d.History" />

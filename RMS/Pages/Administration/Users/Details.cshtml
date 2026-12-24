@@ -1,0 +1,84 @@
+@page "{id:int}"
+@model UserDetailsModel
+@{
+    var u = Model.Detail;
+    ViewData["Title"] = u.FullName;
+}
+<a class="back-link" asp-page="Index"><icon name="arrow-left" />Users</a>
+<page-header title="@u.FullName" subtitle="@u.Email">
+    @if (u.CanAdminister)
+    {
+        <button type="button" class="btn btn-light" data-drawer="@Url.Page(null, "Form", new { id = u.UserId })" data-drawer-title="Edit user"><icon name="pencil" />Edit</button>
+        if (!u.IsSelf)
+        {
+            <form method="post" asp-page-handler="ResetPassword" data-confirm="The current password stops working and all devices are signed out. You will get a temporary password to share." data-confirm-title="Reset the password of @u.FullName?" data-confirm-button="Reset password">
+                <button class="btn btn-light"><icon name="key-round" />Reset password</button>
+            </form>
+            @if (u.IsActive)
+            {
+                <form method="post" asp-page-handler="Active" asp-route-isActive="false" data-confirm="They are signed out at once and cannot sign in again until you activate them. Their history is kept." data-confirm-title="Deactivate @u.FullName?" data-confirm-button="Deactivate" data-confirm-kind="danger">
+                    <button class="btn btn-light"><icon name="power" />Deactivate</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Active" asp-route-isActive="true"><button class="btn btn-light"><icon name="power" />Activate</button></form>
+            }
+        }
+    }
+</page-header>
+
+@if (Model.TemporaryPassword is not null)
+{
+    <section class="secret" aria-label="Temporary password">
+        <icon name="key-round" />
+        <div><strong>Temporary password for @u.UserName</strong><p>Share it privately. It is shown only this once, and must be changed at first sign-in.</p></div>
+        <code id="temporaryPassword">@Model.TemporaryPassword</code>
+        <button type="button" class="btn btn-light btn-sm" data-copy="#temporaryPassword"><icon name="copy" />Copy</button>
+    </section>
+}
+
+<div class="split split-narrow">
+    <section class="panel">
+        <div class="panel-head"><h2>Account</h2></div>
+        <dl class="facts">
+            <dt>Status</dt><dd>@if (u.IsActive && u.IsLocked) { <status kind="warning" text="Locked" /> } else { <status active="u.IsActive" /> }</dd>
+            <dt>User name</dt><dd>@u.UserName</dd>
+            <dt>Linked employee</dt><dd>@(u.EmployeeLabel ?? "None")</dd>
+            <dt>Last sign-in</dt><dd>@IndianTimeZone.Format(u.LastLoginOn)</dd>
+            <dt>Password</dt><dd>@(u.MustChangePassword ? "Temporary, not changed yet" : "Set by the user")</dd>
+            <dt>Added</dt><dd>@IndianTimeZone.Format(u.CreatedOn)</dd>
+        </dl>
+    </section>
+    <section class="panel">
+        <div class="panel-head">
+            <div><h2>Access</h2><p>Roles can differ in each company.</p></div>
+            @if (Model.CanGrant && !u.IsSelf)
+            {
+                <button type="button" class="btn btn-light btn-sm" data-drawer="@Url.Page(null, "AccessForm", new { id = u.UserId })" data-drawer-title="Give access"><icon name="plus" />Give access</button>
+            }
+        </div>
+        @if (u.Assignments.Count == 0)
+        {
+            <partial name="_Empty" model="@(new EmptyModel("lock", "No access yet", "This user can sign in but cannot open any company."))" />
+        }
+        else
+        {
+            <ul class="row-list">
+                @foreach (var a in u.Assignments)
+                {
+                    <li>
+                        <div><strong>@a.RoleName</strong><span>@(a.CompanyName ?? "All companies, including new ones") &middot; @(a.AllDepartments ? "All departments" : a.Departments)</span></div>
+                        @if (a.CanRemove)
+                        {
+                            <form method="post" asp-page-handler="RemoveAccess" asp-route-assignmentId="@a.AssignmentId" data-confirm="They lose this role immediately." data-confirm-title="Remove @a.RoleName from @(a.CompanyName ?? "all companies")?" data-confirm-button="Remove access" data-confirm-kind="danger">
+                                <button class="btn btn-light btn-sm">Remove</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        @if (u.IsSelf) { <p class="panel-note">You cannot change your own access. Ask another administrator.</p> }
+    </section>
+</div>

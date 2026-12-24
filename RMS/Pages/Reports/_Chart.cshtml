@@ -1,0 +1,3 @@
+@model ReportChart
+@{ var rows = Model.Upright ? "is-upright" : (Model.Labels.Count * (Model.Stacked ? 1 : Model.Series.Count)) switch { <= 4 => "is-small", <= 9 => "is-medium", <= 16 => "is-large", _ => "is-tall" }; }
+<div class="chart @rows" data-chart="@System.Text.Json.JsonSerializer.Serialize(Model, RMS.Libraries.Audit.AuditService.Json)" role="img" aria-label="@Model.Title. The report shows the same figures as a table."></div>

@@ -1,0 +1,27 @@
+@model IReadOnlyList<RMS.Libraries.Audit.AuditRow>
+<section class="panel">
+    <details class="history">
+        <summary><h2>Activity</h2><span class="muted">@Model.Count @(Model.Count == 1 ? "entry" : "entries")<icon name="chevron-down" /></span></summary>
+        <ul class="row-list">
+            @foreach (var entry in Model)
+            {
+                <li>
+                    <div>
+                        <strong>@entry.Action@(entry.EntityType == "Requisition amendment" ? " (amendment)" : "")</strong><span>by @entry.UserName</span>
+                        @if (entry.ChangeList.Count > 0)
+                        {
+                            <dl class="changes">
+                                @foreach (var change in entry.ChangeList)
+                                {
+                                    <dt>@change.Field</dt>
+                                    <dd>@if (change.From is not null) { <del>@change.From</del> } @if (change.To is not null) { <ins>@change.To</ins> }</dd>
+                                }
+                            </dl>
+                        }
+                    </div>
+                    <time class="muted" datetime="@entry.OccurredOn.ToString("o")">@IndianTimeZone.Format(entry.OccurredOn)</time>
+                </li>
+            }
+        </ul>
+    </details>
+</section>

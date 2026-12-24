@@ -1,0 +1,6 @@
+@model SelectionToolbarModel
+<form method="get" class="toolbar" data-auto-submit>
+    <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by name, application or job" aria-label="Search candidates" /></div>
+    <select name="Show" class="form-select" aria-label="Show"><option value="">@(Model.List == SelectionList.Joining ? "Expected joiners" : "All selected candidates")</option>@foreach (var f in AfterSelectionService.Filters[Model.List]) { <option value="@f.Key" selected="@(f.Key == Model.Query.Show)">@f.Text</option> }</select>
+    <button class="btn btn-light">Search</button>
+</form>

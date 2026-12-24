@@ -1,0 +1,58 @@
+@page "{id:int?}"
+@model CandidateImportModel
+@{ ViewData["Title"] = "Import candidates"; }
+<a class="back-link" href="@Url.Page("/Candidates/Index", new { id = (int?)null })"><icon name="arrow-left" />Candidates</a>
+<page-header title="Import candidates" subtitle="Nothing is added until you have seen the check." />
+@if (Model.Result is { } r)
+{
+    <section class="panel next-step"><icon name="circle-check" /><div><strong>Import finished</strong>@r.Added added, @r.Linked already known@(r.Applied > 0 ? $", {r.Applied} added to the job" : ""), @r.Skipped.Count not imported.</div><a class="btn btn-light btn-sm" href="@Url.Page("/Candidates/Index", new { id = (int?)null })">Open candidates</a></section>
+    @if (r.Skipped.Count > 0)
+    {
+        <section class="panel"><div class="panel-head"><h2>Not imported</h2></div><div class="table-wrap"><table class="table"><thead><tr><th>Excel row</th><th>Name</th><th>Reason</th></tr></thead><tbody>@foreach (var (row, name, reason) in r.Skipped) { <tr><td>@row</td><td>@name</td><td>@reason</td></tr> }</tbody></table></div></section>
+    }
+}
+else if (Model.Preview is { } p)
+{
+    var bad = p.Rows.Count - p.ValidCount;
+    <section class="panel next-step"><icon name="info" /><div><strong>@p.ValidCount of @p.Rows.Count can be imported</strong>@p.FileName@(p.JobTitle is null ? "" : $", for {p.JobTitle}").@(bad > 0 ? " Rows with a problem are left out. Correct them in Excel and upload the file again if you need them." : "")</div></section>
+    <section class="panel">
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Excel row</th><th>Name</th><th>Contact</th><th>Current role</th><th>Check</th></tr></thead>
+                <tbody>
+                    @foreach (var row in p.Rows.OrderBy(x => x.IsValid).ThenBy(x => x.RowNo))
+                    {
+                        <tr>
+                            <td>@row.RowNo</td><td><strong>@row.Form.FullName</strong></td>
+                            <td><div class="cell-stack"><span class="ink">@row.Form.Email</span><span>@row.Form.Mobile</span></div></td>
+                            <td><div class="cell-stack"><span class="ink">@row.Form.CurrentDesignation</span><span>@row.Form.CurrentCompany</span></div></td>
+                            <td>@if (!row.IsValid) { <ul class="import-errors">@foreach (var e in row.Errors) { <li>@e</li> }</ul> } else { <div class="cell-stack"><status kind="success" text="Ready" />@if (row.Note is not null) { <span>@row.Note</span> }</div> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <form method="post" class="form-actions" data-single-submit>
+        @if (p.ValidCount > 0) { <button class="btn btn-primary" asp-page-handler="Confirm" asp-route-id="@p.ImportId"><icon name="check" />Import @p.ValidCount candidate@(p.ValidCount == 1 ? "" : "s")</button> }
+        <button class="btn btn-light" asp-page-handler="Discard" asp-route-id="@p.ImportId">Discard</button>
+    </form>
+}
+else
+{
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="form-page" data-single-submit>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <section class="panel form-section">
+            <div class="form-section-text"><h2>1. Fill in the template</h2><p>It lists your sources and explains the columns.</p></div>
+            <div><a class="btn btn-light" href="@Url.Page(null, "Template")"><icon name="download" />Download template</a></div>
+        </section>
+        <section class="panel form-section">
+            <div class="form-section-text"><h2>2. Upload it</h2><p>At most @CandidateImportService.MaxRows candidates and 2 MB.</p></div>
+            <div class="form-grid">
+                <div class="field field-wide"><label for="file">Excel file<span class="required" aria-hidden="true">*</span></label><input type="file" class="form-control" id="file" name="file" accept=".xlsx" required /><div class="field-error">@Html.ValidationMessage("Form.File")</div></div>
+                <div class="field field-wide"><label for="jobId">Add them to a job</label><select class="form-select" id="jobId" name="jobId"><option value="">No job for now</option>@foreach (var j in Model.Jobs) { <option value="@j.Id" selected="@(j.Id == Model.JobId)">@j.Name</option> }</select></div>
+            </div>
+        </section>
+        <div class="form-actions"><button class="btn btn-primary"><icon name="upload" />Upload and check</button></div>
+    </form>
+}

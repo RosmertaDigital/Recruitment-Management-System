@@ -1,0 +1,28 @@
+@* One drawer, one confirmation dialog and one message area, shared by every page. Driven by rms.js. *@
+<div class="offcanvas offcanvas-end drawer" tabindex="-1" id="drawer" aria-labelledby="drawerTitle">
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title" id="drawerTitle"></h2>
+        <button type="button" class="icon-button" data-bs-dismiss="offcanvas" aria-label="Close"><icon name="x" /></button>
+    </div>
+    <div class="offcanvas-body" id="drawerBody"></div>
+</div>
+<template id="drawerSkeleton">
+    <div class="skeleton-form" role="status" aria-label="Loading"><i></i><b></b><i></i><b></b><i></i><b></b></div>
+</template>
+
+<div class="modal fade" id="confirmDialog" tabindex="-1" aria-labelledby="confirmTitle" aria-describedby="confirmText" role="alertdialog">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body">
+                <h2 id="confirmTitle"></h2>
+                <p id="confirmText"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirmButton"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-area" id="toastArea" aria-live="polite" data-message="@TempData["ToastMessage"]" data-kind="@TempData["ToastKind"]"></div>

@@ -1,0 +1,13 @@
+@model CandidateDetailsModel
+<form method="post" asp-page-handler="Apply" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    @if (Model.Jobs.Count == 0) { <p>No open job is available to you.</p> }
+    <field asp-for="Application.JobId" kind="select" items="@Model.Jobs.Select(j => new SelectListItem(j.Name, j.Id.ToString()))" />
+    <field asp-for="Application.SourceId" kind="select" hint="Where this application came from." items="@Model.Sources.Select(s => new SelectListItem(s.Name, s.Id.ToString()))" />
+    <div data-show-when="Application.SourceId=@Model.EmployeeSources">
+        <partial name="_EmployeePicker" model="@(new EmployeePickerModel("Application.SourceEmployeeId", "Employee", Model.Application.SourceEmployeeId, Model.Application.SourceEmployeeLabel, null, Url.Page("/Candidates/Lookup", new { id = (int?)null }), true))" />
+        <input type="hidden" name="Application.SourceEmployeeLabel" value="@Model.Application.SourceEmployeeLabel" data-picker-label="Application.SourceEmployeeId" />
+    </div>
+    @if (Model.CanAllowEarly) { <field asp-for="Application.EarlyReason" kind="textarea" rows="2" hint="Only needed when the person was rejected recently." /> }
+    <div class="drawer-actions"><button class="btn btn-primary">Add application</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

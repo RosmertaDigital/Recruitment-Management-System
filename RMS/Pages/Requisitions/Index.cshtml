@@ -1,0 +1,65 @@
+@page
+@model RequisitionsModel
+@using RMS.Libraries.Requisitions
+@{ ViewData["Title"] = "Requisitions"; }
+<page-header title="Requisitions" subtitle="Requests to hire, from the first draft to the last vacancy filled.">
+    @if (Model.CanRaise) { <a class="btn btn-primary" asp-page="/Requisitions/Edit"><icon name="plus" />Raise requisition</a> }
+</page-header>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by number, position or requester" aria-label="Search requisitions" /></div>
+        <select name="State" class="form-select" aria-label="Status">
+            <option value="">All statuses</option>
+            @foreach (var (key, value) in RequisitionStatus.Display) { <option value="@key" selected="@(key == Model.Query.State)">@value.Text</option> }
+            <option value="Hiring" selected="@(Model.Query.State == "Hiring")">Hiring now</option>
+        </select>
+        <select name="DepartmentId" class="form-select" aria-label="Department">
+            <option value="">All departments</option>
+            @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.Query.DepartmentId)">@d.Name</option> }
+        </select>
+        <select name="HiringType" class="form-select" aria-label="Hiring type">
+            <option value="">New and replacement</option>
+            <option value="New" selected="@(Model.Query.HiringType == "New")">New position</option>
+            <option value="Replacement" selected="@(Model.Query.HiringType == "Replacement")">Replacement</option>
+        </select>
+        <select name="Mine" class="form-select" aria-label="Whose"><option value="">Everyone's</option><option value="true" selected="@Model.Query.Mine">Mine</option></select>
+        <button class="btn btn-light">Search</button>
+        @if (Model.IsFiltered) { <a class="btn btn-link" asp-page="/Requisitions/Index"><icon name="filter-x" />Clear</a> }
+    </form>
+    @if (Model.Items.Total == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("clipboard-list", Model.IsFiltered ? "No requisitions match" : "No requisitions yet", Model.IsFiltered ? "Try fewer filters." : Model.CanRaise ? "Raise one when a team needs to hire." : "They appear here once a team asks to hire."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th sort="number" by="Model.Query">Requisition</th>
+                        <th sort="position" by="Model.Query">Position</th>
+                        <th sort="department" by="Model.Query">Department</th>
+                        <th sort="requester" by="Model.Query">Requester</th>
+                        <th sort="vacancies" by="Model.Query" class="number">Vacancies</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Items.Items)
+                    {
+                        var (text, kind) = RequisitionStatus.Display[r.Status];
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="/Requisitions/Details" asp-route-id="@r.RequisitionId"><strong class="nowrap">@(r.RequisitionNo ?? "Draft")</strong></a><span>@HiringTypes.Text(r.HiringType)</span></div></td>
+                            <td class="ink">@r.DesignationName</td>
+                            <td><div class="cell-stack"><span class="ink">@r.DepartmentName</span>@if (r.LocationName is not null) { <span>@r.LocationName</span> }</div></td>
+                            <td><div class="cell-stack"><span class="ink">@r.RequesterName</span><span class="nowrap">@IndianTimeZone.FromUtc(r.FirstSubmittedOn ?? r.CreatedOn).ToString("dd MMM yyyy")</span></div></td>
+                            <td class="number"><div class="cell-stack"><span class="ink">@r.Vacancies</span>@if (r.Status is RequisitionStatus.Approved or RequisitionStatus.PartlyClosed) { <span>@r.OpenCount open</span> }</div></td>
+                            <td><div class="cell-stack"><status kind="@kind" text="@text" />@if (r.PendingWith is not null) { <span>With @r.PendingWith</span> }</div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

@@ -1,0 +1,8 @@
+@model ApplicationDetailsModel
+<form method="post" asp-page-handler="Round" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <p>An extra round for this candidate only.</p>
+    <field asp-for="Round.RoundName" /><field asp-for="Round.RoundType" kind="select" items="@InterviewNames.RoundTypes.Select(t => new SelectListItem(t.Value, t.Key))" />
+    <field asp-for="Round.DurationMinutes" /><field asp-for="Round.IsMandatory" kind="switch" hint="Final selection waits for its feedback." />
+    <div class="drawer-actions"><button class="btn btn-primary">Add round</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

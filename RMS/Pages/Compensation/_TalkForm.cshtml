@@ -1,0 +1,7 @@
+@model CompensationDetailsModel
+<form method="post" asp-page-handler="Talk" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <field asp-for="Talk.AskedCtc" hint="Leave empty when no amount was named." />
+    <field asp-for="Talk.Comments" kind="textarea" rows="5" />
+    <div class="drawer-actions"><button class="btn btn-primary">Save</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

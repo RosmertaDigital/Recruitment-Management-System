@@ -1,0 +1,8 @@
+@model CandidateDetailsModel
+<form method="post" asp-page-handler="Consent" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <p>Record this only after the candidate has seen the current privacy notice and agreed.</p>
+    <field asp-for="Consent.Method" kind="select" items="@ConsentMethods.Labels.Select(m => new SelectListItem(m.Value, m.Key))" />
+    <field asp-for="Consent.GivenOn" kind="date" />
+    <div class="drawer-actions"><button class="btn btn-primary">Record consent</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

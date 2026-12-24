@@ -1,0 +1,33 @@
+@model ApplicationDetailsModel
+@{ var s = Model.Schedule; var isNew = s.InterviewId == 0; }
+<form method="post" asp-page="/Applications/Details" asp-page-handler="Schedule" asp-route-id="@Model.Scope.ApplicationId" data-drawer-form data-drawer-heading="@(isNew ? "Schedule" : "Change") @Model.ScheduleRound.RoundName.ToLowerInvariant(): @Model.Scope.FullName">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" name="Schedule.InterviewId" value="@s.InterviewId" /><input type="hidden" name="Schedule.RowVersion" value="@s.RowVersion" /><input type="hidden" name="Schedule.RoundId" value="@s.RoundId" />
+    <div class="form-grid">
+        <field asp-for="Schedule.Date" kind="date" /><field asp-for="Schedule.StartTime" kind="time" hint="India time" />
+        <field asp-for="Schedule.DurationMinutes" /><field asp-for="Schedule.Mode" kind="select" items="@InterviewNames.Modes.Select(m => new SelectListItem(m.Value, m.Key))" />
+    </div>
+    <div data-show-when="Schedule.Mode=Online|InPerson"><field asp-for="Schedule.Place" hint="For an online interview, create the meeting in Teams or Outlook and paste its link." /></div>
+    <fieldset class="field">
+        <legend>Panel<span class="required" aria-hidden="true">*</span></legend>
+        @if (Model.Interviewers.Count == 0) { <p>Nobody is set up for @Model.ScheduleRound.RoundType.ToLowerInvariant() rounds. Add interviewers under Interview set-up.</p> }
+        else
+        {
+            <div class="check-list">
+                @foreach (var w in Model.Interviewers)
+                {
+                    var chosen = s.InterviewerIds.Contains(w.InterviewerId);
+                    <div class="panel-choice">
+                        <label><input type="checkbox" class="form-check-input" name="Schedule.InterviewerIds" value="@w.InterviewerId" checked="@chosen" disabled="@(!w.HasLogin)" /><span>@w.EmployeeName<small>@w.DesignationName@(w.HasLogin ? "" : " · has no RMS login")</small></span></label>
+                        <label><input type="checkbox" class="form-check-input" name="Schedule.OptionalIds" value="@w.InterviewerId" checked="@s.OptionalIds.Contains(w.InterviewerId)" disabled="@(!w.HasLogin)" />Feedback optional</label>
+                    </div>
+                }
+            </div>
+        }
+        <div class="field-error">@Html.ValidationMessage("Schedule.InterviewerIds")</div>
+        <div data-load="@Url.Page("/Applications/Details", "Busy", new { id = Model.Scope.ApplicationId })" data-load-with="Schedule.Date" aria-live="polite">@if (s.Date is not null) { <partial name="_Busy" model="Model" /> }</div>
+    </fieldset>
+    <field asp-for="Schedule.Instructions" kind="textarea" rows="2" />
+    @if (!isNew) { <field asp-for="Schedule.Reason" kind="textarea" rows="2" hint="Needed when the date or time changes." /> }
+    <div class="drawer-actions"><button class="btn btn-primary">@(isNew ? "Schedule interview" : "Save changes")</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

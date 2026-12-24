@@ -1,0 +1,8 @@
+@model DocumentDetailsModel
+<form method="post" asp-page-handler="Ask" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <field asp-for="Ask.DocumentTypeId" kind="select" items="@Model.Types.Select(t => new SelectListItem(t.Name, t.Id.ToString()))" hint="Documents that are already on the list are left out." />
+    <field asp-for="Ask.IsRequired" kind="switch" />
+    <field asp-for="Ask.Note" kind="textarea" hint="The candidate reads this on the upload page." />
+    <div class="drawer-actions"><button class="btn btn-primary">Ask for it</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

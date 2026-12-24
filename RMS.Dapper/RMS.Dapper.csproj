@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.86" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Scripts travel inside the assembly, so the server always has the migrations that match its build. -->
+    <EmbeddedResource Include="..\DatabaseScripts\*.sql" LogicalName="Migrations/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\DatabaseScripts\Demo\*.sql" LogicalName="Demo/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

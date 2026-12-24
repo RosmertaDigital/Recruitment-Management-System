@@ -1,0 +1,49 @@
+@page
+@model ProfileModel
+@{ ViewData["Title"] = "My profile"; }
+<page-header title="My profile" subtitle="@Model.Current.Email">
+    <a class="btn btn-light" asp-page="/Account/ChangePassword"><icon name="key-round" />Change password</a>
+</page-header>
+<div class="split">
+    <section class="panel">
+        <div class="panel-head"><h2>Your access</h2></div>
+        @if (Model.Current.Access.Grants.Count == 0)
+        {
+            <partial name="_Empty" model="@(new EmptyModel("lock", "No access yet", "Ask your administrator to give you a role in a company."))" />
+        }
+        else
+        {
+            <ul class="row-list">
+                @foreach (var grant in Model.Current.Access.Grants)
+                {
+                    <li>
+                        <div>
+                            <strong>@grant.RoleName</strong>
+                            <span>@(grant.CompanyId is null ? "All companies" : Model.Current.Companies.FirstOrDefault(c => c.CompanyId == grant.CompanyId)?.CompanyName)</span>
+                        </div>
+                        <span class="muted">@(grant.AllDepartments ? "All departments" : $"{grant.DepartmentIds.Length} department(s)")</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Signed-in devices</h2>
+            @if (Model.Sessions.Count > 1)
+            {
+                <form method="post" asp-page-handler="SignOutOthers"><button class="btn btn-light btn-sm">Sign out other devices</button></form>
+            }
+        </div>
+        <ul class="row-list">
+            @foreach (var session in Model.Sessions)
+            {
+                <li>
+                    <div><strong>@ProfileModel.Device(session.UserAgent)</strong><span>@session.IpAddress &middot; signed in @IndianTimeZone.Format(session.CreatedOn)</span></div>
+                    @if (session.SessionId == Model.Current.SessionId) { <status kind="success" text="This device" /> }
+                    else { <span class="muted">Active @IndianTimeZone.Relative(session.LastSeenOn).ToLowerInvariant()</span> }
+                </li>
+            }
+        </ul>
+    </section>
+</div>

@@ -1,0 +1,40 @@
+@page
+@model HandoverModel
+@{
+    ViewData["Title"] = "Handover to HRMS";
+    var isDone = Model.Query.Show == "done";
+}
+<a class="back-link" asp-page="/Joining/Index"><icon name="arrow-left" />Joining</a>
+<page-header title="Handover to HRMS" subtitle="People who joined and have to be entered in HRMS. RMS does not write to HRMS itself.">
+    @if (Model.Items.Total > 0) { <a class="btn btn-light" href="@Url.Page(null, "File", new { Model.Query.Show, Model.Query.Search })"><icon name="download" />Download Excel</a> }
+</page-header>
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by name, code or position" aria-label="Search joiners" /></div>
+        <select name="Show" class="form-select" aria-label="Show"><option value="">Still to be entered</option><option value="done" selected="@isDone">Already entered</option></select>
+        <button class="btn btn-light">Search</button>
+    </form>
+    @if (Model.Items.Total == 0) { <partial name="_Empty" model="@(new EmptyModel("circle-check", isDone ? "Nobody is entered yet" : "Nothing to hand over", isDone ? "Joiners appear here once they are marked as entered in HRMS." : "New joiners appear here when their joining is confirmed."))" /> }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Name</th><th>Position</th><th>Joined</th><th>Employee code</th><th>@(isDone ? "Entered" : "Still missing")</th><th class="actions"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach (var x in Model.Items.Items)
+                    {
+                        <tr>
+                            <td><div class="cell-stack"><a asp-page="/Joining/Details" asp-route-id="@x.ApplicationId"><strong>@x.FullName</strong></a><span>@x.ApplicationNo</span></div></td>
+                            <td><div class="cell-stack cell-wide"><span class="ink">@x.DesignationName</span><span>@x.DepartmentName, reports to @x.ReportingManagerName</span></div></td>
+                            <td class="nowrap">@x.JoinedOn.ToString("dd MMM yyyy")</td><td>@(x.EmployeeCode ?? "No record yet")</td>
+                            <td>@if (isDone) { @IndianTimeZone.Format(x.HandedOverOn) } else if (x.Missing.Length > 0) { @string.Join(", ", x.Missing) } else { <status kind="success" text="Complete" /> }</td>
+                            <td class="actions">@if (!isDone && x.EmployeeCode is not null) { <form method="post" asp-page-handler="Done" asp-route-joiningId="@x.JoiningId" data-confirm="@x.FullName is entered in HRMS with the employee code @x.EmployeeCode." data-confirm-title="Mark as entered?" data-confirm-button="Mark as entered"><button class="btn btn-light btn-sm">Entered in HRMS</button></form> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+    <p class="panel-note">The file contains no salary, identity or bank data. It has names and contact details, so each download is recorded in the audit trail.</p>
+</section>

@@ -1,0 +1,54 @@
+@page
+@model AuditModel
+@{ ViewData["Title"] = "Audit trail"; }
+<page-header title="Audit trail" subtitle="Every change to access and organization data. Entries cannot be edited or deleted." />
+<section class="panel">
+    <form method="get" class="toolbar" data-auto-submit>
+        <div class="search-box"><icon name="search" /><input type="search" name="Search" value="@Model.Query.Search" placeholder="Search by person, record or action" aria-label="Search the audit trail" /></div>
+        <select name="EntityType" class="form-select" aria-label="Record type">
+            <option value="">All records</option>
+            @foreach (var type in RMS.Libraries.Audit.AuditService.EntityTypes) { <option selected="@(type == Model.Query.EntityType)">@type</option> }
+        </select>
+        <label class="inline-field">From <input type="date" class="form-control" name="FromDate" value="@Model.Query.FromDate?.ToString("yyyy-MM-dd")" /></label>
+        <label class="inline-field">To <input type="date" class="form-control" name="ToDate" value="@Model.Query.ToDate?.ToString("yyyy-MM-dd")" /></label>
+        <button class="btn btn-light">Search</button>
+    </form>
+    @if (Model.Items.Total == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("scroll-text", "No entries found", "Try a wider date range or a different search."))" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table audit-table">
+                <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Changes</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Items.Items)
+                    {
+                        <tr>
+                            <td class="nowrap">@IndianTimeZone.Format(a.OccurredOn)</td>
+                            <td><div class="cell-stack"><span class="ink">@a.UserName</span><span>@a.IpAddress</span></div></td>
+                            <td>@a.Action</td>
+                            <td><div class="cell-stack"><span class="ink">@a.EntityName</span><span>@a.EntityType@(a.CompanyCode is null ? "" : " · " + a.CompanyCode)</span></div></td>
+                            <td>
+                                @if (a.ChangeList.Count > 0)
+                                {
+                                    <details><summary>@a.ChangeList.Count @(a.ChangeList.Count == 1 ? "field" : "fields")</summary>
+                                        <dl class="changes">
+                                            @foreach (var change in a.ChangeList)
+                                            {
+                                                <dt>@change.Field</dt>
+                                                <dd>@if (change.From is not null) { <del>@change.From</del> } @if (change.To is not null) { <ins>@change.To</ins> } else { <span class="muted">Removed</span> }</dd>
+                                            }
+                                        </dl>
+                                    </details>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerModel.For(Model.Items)" />
+    }
+</section>

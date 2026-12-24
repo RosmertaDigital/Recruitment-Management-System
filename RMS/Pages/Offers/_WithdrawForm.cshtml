@@ -1,0 +1,8 @@
+@model OfferDetailsModel
+<form method="post" asp-page-handler="Withdraw" data-drawer-heading="Withdraw @Model.Chosen.LetterNo" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Act.LetterId" /><input type="hidden" asp-for="Act.RowVersion" />
+    <p>The letter ends and cannot be used again.@(Model.Chosen.Current.ReleasedOn is null ? "" : " Tell the candidate yourself.")@(Model.Chosen.LetterType == LetterTypes.Loi && Model.Chosen.Status == LetterStatus.Accepted ? " The reserved vacancy becomes free." : "")</p>
+    <field asp-for="Act.Reason" kind="textarea" required="true" />
+    <div class="drawer-actions"><button class="btn btn-danger">Withdraw</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

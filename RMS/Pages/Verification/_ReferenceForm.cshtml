@@ -1,0 +1,6 @@
+@model VerificationDetailsModel
+<form method="post" asp-page-handler="Reference" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <field asp-for="Reference.RefereeName" autocomplete="off" /><field asp-for="Reference.Organization" /><field asp-for="Reference.Relationship" placeholder="For example, former manager" /><field asp-for="Reference.Contact" autocomplete="off" />
+    <div class="drawer-actions"><button class="btn btn-primary">Add reference</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

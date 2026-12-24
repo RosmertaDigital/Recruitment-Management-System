@@ -1,0 +1,14 @@
+@model RequisitionDetailsModel
+<form method="post" asp-page-handler="Amend" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <p>The approved values stay in force until this change is approved by the same approvers.</p>
+    <input type="hidden" asp-for="Amendment.AmendmentId" /><input type="hidden" asp-for="Amendment.RowVersion" />
+    @if (Model.Amendment.IsReplacement) { <input type="hidden" name="Amendment.Vacancies" value="1" /> }
+    else { <field asp-for="Amendment.Vacancies" hint="@($"Now {Model.Amendment.CurrentVacancies}. To hire fewer people, close vacancies instead.")" /> }
+    <field asp-for="Amendment.BudgetCtc" />
+    <field asp-for="Amendment.LocationId" kind="select" items="@Model.Options("locations")" />
+    <field asp-for="Amendment.EmploymentTypeId" kind="select" items="@Model.Options("employment-types")" />
+    <field asp-for="Amendment.GradeId" kind="select" items="@Model.Options("grades")" />
+    <field asp-for="Amendment.Reason" kind="textarea" rows="4" />
+    <div class="drawer-actions"><button class="btn btn-primary">Send for approval</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Go back</button></div>
+</form>

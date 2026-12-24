@@ -1,0 +1,9 @@
+@model ResumePreviewModel
+<p><a class="btn btn-light btn-sm" href="@Model.DownloadUrl"><icon name="download" />Download @Model.FileName</a></p>
+@if (Model.FrameUrl is not null) { <iframe class="resume-frame" src="@Model.FrameUrl" title="Resume: @Model.FileName"></iframe> }
+else if (Model.Text is not null)
+{
+    <p class="muted">Text of the Word document. Download it to see the layout.</p>
+    <div class="resume-text" tabindex="0">@Model.Text</div>
+}
+else { <partial name="_Empty" model="@(new EmptyModel("file-text", "No preview", "No text could be read from this file. Download it to open it."))" /> }

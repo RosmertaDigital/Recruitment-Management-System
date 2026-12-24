@@ -1,0 +1,10 @@
+@model IReadOnlyList<Stage>
+<ol class="panel stages" aria-label="Progress">
+    @foreach (var stage in Model)
+    {
+        <li class="is-@stage.State" aria-current="@(stage.State == "current" ? "step" : null)">
+            <icon name="@(stage.State switch { "done" => "circle-check", "stopped" => "circle-x", "current" => "clock", _ => "circle-dashed" })" />
+            <div><strong>@stage.Name</strong><span>@(stage.Note ?? (stage.State == "todo" ? "Not started" : ""))</span></div>
+        </li>
+    }
+</ol>

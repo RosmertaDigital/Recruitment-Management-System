@@ -1,0 +1,8 @@
+@model CompensationDetailsModel
+<form method="post" asp-page-handler="Hiring" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <p>Management sees the CV, the interview feedback, the position and the approved salary together with this.</p>
+    <field asp-for="Hiring.Project" />
+    <field asp-for="Hiring.Justification" kind="textarea" rows="6" />
+    <div class="drawer-actions"><button class="btn btn-primary">Send to management</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>

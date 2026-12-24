@@ -1,0 +1,15 @@
+@model EmployeePickerModel
+@{ var id = Model.FieldName.Replace('.', '_').Replace('[', '_').Replace(']', '_'); }
+<div class="field" data-picker="@(Model.LookupUrl ?? Url.Page("/Employees/Lookup"))">
+    <label for="@(id)_search">@Model.Label@if (Model.Required) { <span class="required" aria-hidden="true">*</span> }</label>
+    <div class="picker-box">
+        <icon name="search" />
+        <input type="text" class="form-control" id="@(id)_search" value="@Model.ValueLabel" placeholder="Search by name or code" autocomplete="off"
+               role="combobox" aria-expanded="false" aria-controls="@(id)_list" aria-autocomplete="list" aria-describedby="@(id)_hint @(id)_error" />
+        <button type="button" class="picker-clear" aria-label="Clear @Model.Label.ToLowerInvariant()" hidden="@(Model.Value is null)"><icon name="x" /></button>
+        <ul class="picker-list" id="@(id)_list" role="listbox" hidden></ul>
+    </div>
+    <input type="hidden" name="@Model.FieldName" value="@Model.Value" />
+    @if (Model.Hint is not null) { <div class="field-hint" id="@(id)_hint">@Model.Hint</div> }
+    <div class="field-error" id="@(id)_error">@Html.ValidationMessage(Model.FieldName)</div>
+</div>

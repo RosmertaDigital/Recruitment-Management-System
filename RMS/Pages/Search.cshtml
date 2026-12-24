@@ -1,0 +1,5 @@
+@page
+@model SearchModel
+@{ ViewData["Title"] = "Search"; }
+<page-header title="@(string.IsNullOrWhiteSpace(Model.Q) ? "Search" : $"Results for \"{Model.Q}\"")" subtitle="@Model.Current.Company?.CompanyName" />
+<section class="panel"><partial name="_SearchResults" model="Model" /></section>

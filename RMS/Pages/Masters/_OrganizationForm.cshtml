@@ -1,0 +1,64 @@
+@model OrganizationModel
+@{ var master = Model.Master; }
+<form method="post" asp-page-handler="Save" data-drawer-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Form.Id" /><input type="hidden" asp-for="Form.RowVersion" />
+    <field asp-for="Form.Name" autofocus="true" />
+    <field asp-for="Form.Code" hint="A short, unique code." />
+
+    @foreach (var field in master.Fields)
+    {
+        var name = $"Form.Values[{field.Column}]";
+        var id = $"field_{field.Column}";
+        var value = Model.Form.Values.GetValueOrDefault(field.Column);
+        if (field.Type == MasterFieldType.Employee)
+        {
+            <partial name="_EmployeePicker" model="@(new EmployeePickerModel(name, field.Label, int.TryParse(value, out var picked) ? picked : null, Model.Form.Labels.GetValueOrDefault(field.Column), field.Hint))" />
+            <input type="hidden" name="Form.Labels[@field.Column]" value="@Model.Form.Labels.GetValueOrDefault(field.Column)" data-picker-label="@name" />
+            continue;
+        }
+        <div class="field">
+            <label for="@id">@field.Label@if (field.Required) { <span class="required" aria-hidden="true">*</span> }</label>
+            @switch (field.Type)
+            {
+                case MasterFieldType.LongText:
+                    <textarea class="form-control" id="@id" name="@name" rows="@(field.MaxLength > 1000 ? 12 : 3)" maxlength="@field.MaxLength">@value</textarea>
+                    break;
+                case MasterFieldType.Number:
+                    <input class="form-control" type="number" id="@id" name="@name" value="@value" min="1" max="999" />
+                    break;
+                case MasterFieldType.Percent:
+                    <input class="form-control" id="@id" name="@name" value="@value" inputmode="decimal" maxlength="6" />
+                    break;
+                case MasterFieldType.Choice:
+                    <select class="form-select" id="@id" name="@name">
+                        <option value="">Select</option>
+                        @foreach (var choice in field.Choices!) { <option value="@choice.Key" selected="@(choice.Key == value)">@choice.Value</option> }
+                    </select>
+                    break;
+                case MasterFieldType.BusinessUnit:
+                    <select class="form-select" id="@id" name="@name">
+                        <option value="">Select</option>
+                        @foreach (var unit in Model.BusinessUnits) { <option value="@unit.Id" selected="@(unit.Id.ToString() == value)">@unit.Name</option> }
+                    </select>
+                    break;
+                default:
+                    <input class="form-control" id="@id" name="@name" value="@value" maxlength="@field.MaxLength" />
+                    break;
+            }
+            @if (field.Hint is not null) { <div class="field-hint">@field.Hint</div> }
+            <div class="field-error">@Html.ValidationMessage(name)</div>
+        </div>
+    }
+
+    @if (Model.Form.Id == 0 && Model.CanShare)
+    {
+        <field asp-for="Form.IsShared" kind="switch" hint="Leave off to use it only in @Model.Current.Company!.CompanyName. This cannot be changed later." />
+    }
+    @if (Model.Form.Id != 0)
+    {
+        <input type="hidden" asp-for="Form.IsShared" />
+        <field asp-for="Form.IsActive" kind="switch" hint="Inactive records stay in history but cannot be selected." />
+    }
+    <div class="drawer-actions"><button class="btn btn-primary">Save @master.Singular.ToLowerInvariant()</button><button type="button" class="btn btn-light" data-bs-dismiss="offcanvas">Cancel</button></div>
+</form>
