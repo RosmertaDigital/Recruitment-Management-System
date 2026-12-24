@@ -2,6 +2,18 @@
 
 **Not yet tried on a Windows Server.** The published build ran under IIS Express with the in-process module, Production settings and the restricted database account. Publishing, migration, rights, backup and restore were tried on a development machine. Install on a test server first, use it for the UAT, and note there what differs.
 
+## UAT: one package, nothing to set
+
+```powershell
+.\tools\publish.ps1 -Uat
+```
+
+It writes `artifacts\rms-uat` and `artifacts\rms-uat.zip`: the website with its settings, and the uploaded files beside it. Copy it to the server and follow the `README.txt` inside. **The package holds the database password: share it like one, never by mail or in Git.**
+
+The settings come from `RMS\appsettings.UAT.Local.json` on the maintainer's computer, which Git ignores. It has `ConnectionStrings:PrimaryDatabase` and the three `Storage` paths. An environment variable of the same name on the server wins over the file.
+
+The rest of this document is for production, where the settings stay out of the files.
+
 ## 1. Server
 
 - Windows Server with IIS and the **ASP.NET Core 10 Hosting Bundle**.

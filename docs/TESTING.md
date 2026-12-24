@@ -80,6 +80,7 @@ The rules of Phases 4 and 5 were **not** checked by breaking the code on purpose
 - **Backup and restore**: numbers of applications, history and audit entries, triggers, indexes, constraints and files were equal. A second restore into the same database was refused.
 - Security review, reported internally.
 - **UAT database** `RMSTest` on PostgreSQL 16, 24 December 2026: all 12 scripts applied by `--migrate`, demo data copied with equal counts in every table, every foreign key checked again. 330 pages opened as HR Head, Recruiter and Administrator without an error (median 0.25 seconds over the internet), a cost saved, a report exported, resumes opened. The automated tests run on PostgreSQL 18.
+- **UAT package**, 24 December 2026: the zip was unpacked and run under IIS Express with its own settings. Health, redirect to HTTPS, sign-in, 16 pages, 13 resumes, the key file, the log and the hidden settings file were checked. Not tried on a Windows Server.
 - Faults found this way and by the tests, and corrected: merging candidates failed with the rights of the real website account; reports for several companies were missing; two masters without a page; a scrollbar in short tables; steps of less than a day shown as 0; a button wider than its panel.
 
 ## Not tested

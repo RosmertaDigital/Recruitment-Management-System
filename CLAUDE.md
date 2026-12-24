@@ -84,7 +84,7 @@ dotnet build RMS.sln
 dotnet test RMS.sln                       # one class: --filter FullyQualifiedName~LoginTests
 dotnet run --project RMS -- --migrate
 dotnet run --project RMS --launch-profile http   # http://localhost:5240
-.\tools\publish.ps1                      # files for the server, in artifacts\rms
+.\tools\publish.ps1                      # files for the server, in artifacts\rms; -Uat: package with settings and password
 ```
 
 A running site locks its DLLs: stop it before building.

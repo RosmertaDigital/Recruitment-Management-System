@@ -51,7 +51,7 @@ Tests need the local PostgreSQL (`.\tools\dev-database.ps1 start`). They create 
 .\tools\publish.ps1
 ```
 
-Writes the files for the server to `artifacts\rms`. The steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Writes the files for the server to `artifacts\rms`. With `-Uat` it writes a package for the UAT server with all settings inside, `artifacts\rms-uat.zip`, which must be kept as safe as a password. The steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Projects
 

@@ -6,7 +6,7 @@ For the people who decide whether RMS may be used. The detailed steps of each ph
 
 The database `RMSTest` is ready. It has all scripts and fictional demo data: three companies, 29 employees, requisitions in several states, 15 applications from new to joined, an offer and a cost. Its connection and logins are not in this repository; ask the maintainer.
 
-1. Install RMS on a test server as in [DEPLOYMENT.md](DEPLOYMENT.md), connected to `RMSTest`. Copy the files folder of the maintainer too, or the resumes and documents of the demo data cannot be opened. **Use invented candidates only.**
+1. Install the UAT package on a test server, as at the top of [DEPLOYMENT.md](DEPLOYMENT.md). It is connected to `RMSTest` and includes the resumes and documents of the demo data. **Use invented candidates only.**
 2. The demo data is in RTL. For the other company, enter departments, department heads, designations, grades and employees with reporting managers.
 3. The demo users cover requester, approvers, HR, HR Head and recruiter. Create the missing ones for the parts below and link the employee record. Do not test as Super Administrator, who sees everything.
 4. HR: read the letter templates, salary components, document types, joining checklist and roles, and correct them.
