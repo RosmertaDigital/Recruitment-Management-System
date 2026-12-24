@@ -1,5 +1,6 @@
 # Runs a private PostgreSQL for development from .local/postgres. Nothing is installed as a service.
-#   tools/dev-database.ps1 start   creates the database and local settings on first use
+#   tools/dev-database.ps1 start   creates the database and the connection for the tests on first use, and
+#                                  points the website to it unless local settings exist already
 #   tools/dev-database.ps1 stop
 param([ValidateSet('start', 'stop', 'status')][string]$Action = 'start', [int]$Port = 5438)
 $ErrorActionPreference = 'Stop'
@@ -24,7 +25,8 @@ if ($isNew) {
     finally { Remove-Item $passwordFile }
     if ($LASTEXITCODE -ne 0) { throw 'initdb failed.' }
     $connection = "Host=127.0.0.1;Port=$Port;Database=rms_dev;Username=rms_dev;Password=$password"
-    [IO.File]::WriteAllText($settings, (@{ ConnectionStrings = @{ PrimaryDatabase = $connection } } | ConvertTo-Json))
+    [IO.File]::WriteAllText((Join-Path $local 'dev-connection.txt'), $connection)
+    if (-not (Test-Path $settings)) { [IO.File]::WriteAllText($settings, (@{ ConnectionStrings = @{ PrimaryDatabase = $connection } } | ConvertTo-Json)) }
 }
 if (-not (Test-Running)) {
     # Its own hidden window: pg_ctl would otherwise keep this console's output open.

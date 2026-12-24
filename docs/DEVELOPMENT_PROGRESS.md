@@ -143,5 +143,6 @@ Last updated 23 December 2026.
 - No email, so no self-service password reset.
 - Employees are entered one at a time. There is no import.
 - Real master data is not loaded: RAL and RDSL have placeholder names, and grades exist only in the demo data.
+- The UAT database `RMSTest` is ready. UAT itself has not started.
 - Tried under IIS Express, not on a Windows Server. Not tried on Safari or Firefox, or with many users at the same moment.
 - HRMS and RMS employee records are separate and can drift until integration is decided.

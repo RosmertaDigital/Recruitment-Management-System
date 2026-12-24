@@ -48,3 +48,4 @@ Technical decisions. Business decisions belong in [PENDING_REQUIREMENTS.md](PEND
 | D-42 | Handover to HRMS is an Excel file and a mark, no connection | HRMS must not be changed, and its interface is undecided (P-12) |
 | D-43 | No separate Windows service | The website runs the reminders itself (D-19). IIS keeps it started |
 | D-44 | The tests run with the database rights of the website | Rights that are missing in production are found in a test. The first run found one |
+| D-45 | The tests have their own connection, apart from the settings of the website | The website points to the shared UAT server. The tests create and drop databases and a role, which must never happen there |

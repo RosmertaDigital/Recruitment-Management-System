@@ -7,7 +7,7 @@
 dotnet test RMS.sln
 ```
 
-The tests start the real application and use a real PostgreSQL. Each test class creates its own database from the production migrations and drops it afterwards. The site under test has only the rights of `tools\database-rights.sql`, like the real one. The whole run takes several minutes; four parts at the same time, chosen with `--filter`, are faster. To use another server, set `RMS_TEST_CONNECTION` to an account that may create databases.
+The tests start the real application and use a real PostgreSQL. Each test class creates its own database from the production migrations and drops it afterwards. The site under test has only the rights of `tools\database-rights.sql`, like the real one. The whole run takes several minutes; four parts at the same time, chosen with `--filter`, are faster. They use the local server of `tools\dev-database.ps1`, never the settings of the website, which may point to the shared UAT server. To use another server, set `RMS_TEST_CONNECTION` to an account that may create databases and roles.
 
 | Class | Covers |
 |---|---|
@@ -79,6 +79,7 @@ The rules of Phases 4 and 5 were **not** checked by breaking the code on purpose
 - **Published build** under IIS Express: in-process, Production settings, restricted database account. `/health` answers, HTTP redirects to HTTPS, `web.config` is not served, no server names in the headers.
 - **Backup and restore**: numbers of applications, history and audit entries, triggers, indexes, constraints and files were equal. A second restore into the same database was refused.
 - Security review, reported internally.
+- **UAT database** `RMSTest` on PostgreSQL 16, 24 December 2026: all 12 scripts applied by `--migrate`, demo data copied with equal counts in every table, every foreign key checked again. 330 pages opened as HR Head, Recruiter and Administrator without an error (median 0.25 seconds over the internet), a cost saved, a report exported, resumes opened. The automated tests run on PostgreSQL 18.
 - Faults found this way and by the tests, and corrected: merging candidates failed with the rights of the real website account; reports for several companies were missing; two masters without a page; a scrollbar in short tables; steps of less than a day shown as 0; a button wider than its panel.
 
 ## Not tested

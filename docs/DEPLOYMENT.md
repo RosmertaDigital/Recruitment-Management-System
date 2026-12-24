@@ -10,6 +10,8 @@
 
 ## 2. Database
 
+PostgreSQL 16 or later. For UAT the database `RMSTest` exists already, with all scripts and demo data: set its connection in step 5 and skip steps 2 and 4. Production gets its own database and accounts, as described here.
+
 Use two accounts, so that the website cannot change tables or history. Run as a PostgreSQL administrator, with your own passwords:
 
 ```sql

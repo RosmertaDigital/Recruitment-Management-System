@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
@@ -15,7 +14,8 @@ namespace RMS.Tests;
 /// <summary>
 /// The real application against a real PostgreSQL. Each test class gets its own temporary database,
 /// built by the same migrations as production and dropped afterwards, so classes run in parallel.
-/// The server comes from RMS_TEST_CONNECTION, or from the local development settings.
+/// The server comes from RMS_TEST_CONNECTION, or is the local one of tools/dev-database.ps1. The settings of the website
+/// are never used: they may point to a shared server, and the tests create databases and a role.
 /// </summary>
 public sealed partial class RmsApp : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -33,9 +33,9 @@ public sealed partial class RmsApp : WebApplicationFactory<Program>, IAsyncLifet
     private static string FindServer()
     {
         if (Environment.GetEnvironmentVariable("RMS_TEST_CONNECTION") is { Length: > 0 } configured) return configured;
-        var file = Path.Combine(SolutionFolder(), "RMS", "appsettings.Development.Local.json");
+        var file = Path.Combine(SolutionFolder(), ".local", "dev-connection.txt");
         if (!File.Exists(file)) throw new InvalidOperationException("Run tools/dev-database.ps1 start, or set RMS_TEST_CONNECTION.");
-        return JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("ConnectionStrings").GetProperty("PrimaryDatabase").GetString()!;
+        return File.ReadAllText(file).Trim();
     }
 
     private static string SolutionFolder()

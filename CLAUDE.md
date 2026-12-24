@@ -49,6 +49,7 @@ RMS.Tests/                               tests
 - Use composite foreign keys `(company_id, x_id)` so a cross-company link is impossible. Unique, check and foreign key constraints are required even when the service also checks.
 - **Never edit an applied script.** Add a new one. The migrator refuses changed files.
 - A new permission needs a constant in `Permissions.cs` and a row in `permission_master`. A test compares them.
+- **The website settings point to `RMSTest`, the UAT database on a shared server.** `--migrate` and everything saved in the site go there. Never touch another database on that server, and never run the tests against it; they use the local server.
 - `audit_log` is append-only. No JSON for business data.
 - The website has the rights of `tools/database-rights.sql`, and so do the tests. A new append-only table belongs in that file.
 
@@ -78,7 +79,7 @@ RMS.Tests/                               tests
 ## Commands
 
 ```powershell
-.\tools\dev-database.ps1 start            # or stop, status
+.\tools\dev-database.ps1 start            # local server, needed by the tests; or stop, status
 dotnet build RMS.sln
 dotnet test RMS.sln                       # one class: --filter FullyQualifiedName~LoginTests
 dotnet run --project RMS -- --migrate
